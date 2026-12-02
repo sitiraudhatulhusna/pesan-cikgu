@@ -1,14 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { CLASSES, LATEST_NOTICES, READ_THRESHOLD, WEEK_LABEL } from "@/lib/mock-admin";
-import type { NoticeKind, SchoolNotice } from "@/lib/types";
-
-const KIND_LABELS: Record<NoticeKind, { label: string; cls: string }> = {
-  cuti: { label: "Cuti", cls: "bg-[#E6EFFF] text-[#1D4ED8]" },
-  acara: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
-  kecemasan: { label: "Kecemasan", cls: "bg-[#FFE4DE] text-[#B42318]" },
-};
+import { useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { READ_THRESHOLD, WEEK_LABEL } from "@/lib/mock-admin";
+import type { Message, NoticeKind } from "@/lib/types";
+import { useNotices } from "./NoticesContext";
 
 type Level = "all" | "t1" | "t2";
 
@@ -18,6 +14,21 @@ const LEVELS: { key: Level; label: string }[] = [
   { key: "t2", label: "Tahun 4–6" },
 ];
 
+type Stats = {
+  classes: { id: string; name: string; level: number; teacher: unknown }[] | null;
+  profiles: { id: string; role: string; class_id: string | null }[] | null;
+  messageCount: number | null;
+  formsCount: number | null;
+  signaturesCount: number | null;
+  reads: { reader_id: string }[] | null;
+};
+
+const KIND_LABELS: Record<NoticeKind, { label: string; cls: string }> = {
+  cuti: { label: "Cuti", cls: "bg-[#E6EFFF] text-[#1D4ED8]" },
+  acara: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
+  kecemasan: { label: "Kecemasan", cls: "bg-[#FFE4DE] text-[#B42318]" },
+};
+
 const KPI_STYLES = [
   "bg-[#2563EB] text-white [&>span]:text-[#DCE7FF]",
   "bg-[#FFF7DB] text-[#3B2A00] [&>span]:text-[#6B4E00]",
@@ -25,43 +36,110 @@ const KPI_STYLES = [
   "bg-[#E2F7EA] text-[#065F46] [&>span]:text-[#2F6B55]",
 ];
 
-export function Dashboard({ onSent }: { onSent?: (n: SchoolNotice) => void }) {
+export function Dashboard({
+  profileName,
+  stats,
+}: {
+  profileName: string;
+  stats: Stats;
+}) {
   const [level, setLevel] = useState<Level>("all");
   const [pinged, setPinged] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
-  const [extra, setExtra] = useState<SchoolNotice[]>([]);
+  const { notices } = useNotices();
 
-  const avg = Math.round(
-    CLASSES.reduce((a, c) => a + c.readingRate, 0) / CLASSES.length
-  );
-  const students = CLASSES.reduce((a, c) => a + c.students, 0);
-  const registered = CLASSES.reduce((a, c) => a + c.parentsRegistered, 0);
+  const classes = useMemo(() => {
+    const rows = (stats.classes ?? []).map((c) => {
+      const parents = (stats.profiles ?? []).filter(
+        (p) => p.role === "parent" && p.class_id === c.id
+      );
+      const readPct = parents.length
+        ? Math.round(
+            (parents.filter((p) =>
+              (stats.reads ?? []).some((r) => r.reader_id === p.id)
+            ).length /
+              parents.length) *
+              100
+          )
+        : 0;
+      return {
+        id: c.id,
+        name: c.name,
+        level: c.level,
+        teacher:
+          (Array.isArray(c.teacher)
+            ? ((c.teacher[0] as { full_name?: string } | undefined)?.full_name ?? null)
+            : ((c.teacher as { full_name?: string } | null)?.full_name ?? null)) ?? "—",
+        students: parents.length,
+        readingRate: readPct,
+      };
+    });
+    return rows;
+  }, [stats]);
+
+  const avg = classes.length
+    ? Math.round(classes.reduce((a, c) => a + c.readingRate, 0) / classes.length)
+    : 0;
+  const parents = (stats.profiles ?? []).filter((p) => p.role === "parent");
+  const parentsTotal = classes.reduce((a, c) => a + c.students, 0);
 
   const kpis = [
-    { label: "Purata kadar bacaan", value: `${avg}%`, note: "+4% berbanding minggu lepas" },
-    { label: "Ibu bapa aktif", value: `${registered}/${students}`, note: "Daftar melalui pautan sekolah" },
-    { label: "Borang ditandatangani", value: "92%", note: "Lawatan & aktiviti bulan ini" },
-    { label: "Pesanan minggu ini", value: String(48 + extra.length), note: "Daripada 34 guru" },
+    { label: "Purata kadar bacaan", value: `${avg}%`, note: "Purata semua kelas" },
+    {
+      label: "Ibu bapa aktif",
+      value: `${parents.length}/${parentsTotal}`,
+      note: "Ibu bapa berdaftar / murid",
+    },
+    {
+      label: "Borang ditandatangani",
+      value:
+        stats.formsCount && stats.signaturesCount !== null && stats.formsCount > 0
+          ? `${Math.min(100, Math.round((stats.signaturesCount / stats.formsCount) * 100))}%`
+          : "—",
+      note: "Lawatan & aktiviti bulan ini",
+    },
+    {
+      label: "Pesanan minggu ini",
+      value: String(stats.messageCount ?? 0),
+      note: "Notis 7 hari lepas",
+    },
   ];
 
-  const inLevel = (year: number) =>
-    level === "all" || (level === "t1" ? year <= 3 : year >= 4);
-
-  const bars = CLASSES.filter((c) => inLevel(Number(c.name.charAt(0))));
-
-  const low = CLASSES.filter((c) => c.readingRate < READ_THRESHOLD);
-
-  const notices: SchoolNotice[] = [...extra, ...LATEST_NOTICES].slice(0, 4);
-
-  function ping(c: { teacher: string; id: string }) {
-    if (pinged[c.id]) return;
-    setPinged((p) => ({ ...p, [c.id]: true }));
-    say(`Ingatan dihantar kepada ${c.teacher}`);
-  }
+  const low = classes.filter((c) => c.readingRate < READ_THRESHOLD);
+  const inLevel = (lv: number) =>
+    level === "all" || (level === "t1" ? lv <= 3 : lv >= 4);
+  const bars = classes.filter((c) => inLevel(c.level));
 
   function say(msg: string) {
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
+  }
+
+  async function ping(c: { id: string; name: string; teacher: string }) {
+    if (pinged[c.id]) return;
+    setPinged((p) => ({ ...p, [c.id]: true }));
+    say(`Ingatan dihantar kepada ${c.teacher}`);
+    const supabase = createClient();
+    const msg: Message = {
+      id: crypto.randomUUID(),
+      kind: "acara",
+      title: `Ingatan: ${c.name}`,
+      body: `Kadar bacaan ${c.name} di bawah ${READ_THRESHOLD}%. Sila semak.`,
+      audience: "kelas",
+      className: c.name,
+      sender: profileName || "Admin",
+      createdAt: new Date().toISOString(),
+    };
+    await supabase
+      .from("messages")
+      .insert({
+        kind: "acara",
+        title: msg.title,
+        body: msg.body,
+        audience: "kelas",
+        class_id: c.id,
+        sender_id: (await supabase.auth.getUser()).data.user?.id,
+      });
   }
 
   return (

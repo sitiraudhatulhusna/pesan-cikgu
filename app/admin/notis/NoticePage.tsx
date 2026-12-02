@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { NoticeKind } from "@/lib/types";
+import { createClient } from "@/lib/supabase/client";
+import { useNotices } from "../NoticesContext";
+import type { Message, NoticeKind } from "@/lib/types";
 
 const KINDS: { key: NoticeKind; label: string; active: string }[] = [
   { key: "cuti", label: "Cuti", active: "bg-[#E6EFFF] text-[#1D4ED8] border-[#1D4ED8]" },
@@ -17,12 +19,46 @@ export function NoticePage() {
   );
   const [sent, setSent] = useState(false);
   const [lastTitle, setLastTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { addNotice } = useNotices();
 
   const isEmergency = kind === "kecemasan";
 
-  function send() {
-    setLastTitle(title.trim() || "Notis sekolah");
+  async function send() {
+    setBusy(true);
+    const finalTitle = title.trim() || "Notis sekolah";
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("messages")
+      .insert({
+        kind,
+        title: finalTitle,
+        body,
+        audience: "sekolah",
+      })
+      .select("id")
+      .single();
+
+    if (error) {
+      setError(error.message);
+      setBusy(false);
+      return;
+    }
+
+    const msg: Message = {
+      id: data.id,
+      kind,
+      title: finalTitle,
+      body,
+      audience: "sekolah",
+      sender: "Admin · SK Taman Ceria",
+      createdAt: new Date().toISOString(),
+    };
+    addNotice(msg);
+    setLastTitle(finalTitle);
     setSent(true);
+    setBusy(false);
   }
 
   function reset() {
@@ -130,15 +166,18 @@ export function NoticePage() {
           </div>
         )}
 
+        {error && <p className="m-0 text-sm font-bold text-[#B42318]">{error}</p>}
+
         <button
           onClick={send}
-          className={`h-[54px] rounded-2xl text-base font-black text-white transition active:scale-[0.98] ${
+          disabled={busy}
+          className={`h-[54px] rounded-2xl text-base font-black text-white transition active:scale-[0.98] disabled:opacity-50 ${
             isEmergency
               ? "bg-[#D92D20] shadow-[0_5px_0_#A11B12]"
               : "bg-[#2563EB] shadow-[0_5px_0_#1A47B0]"
           }`}
         >
-          Hantar kepada seluruh sekolah
+          {busy ? "Menghantar…" : "Hantar kepada seluruh sekolah"}
         </button>
       </div>
     </div>
