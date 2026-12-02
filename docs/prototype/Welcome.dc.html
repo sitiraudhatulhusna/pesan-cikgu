@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Pesan Cikgu – Selamat datang</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+button,input{font-family:inherit}
+button{cursor:pointer;transition:transform .15s ease,background-color .3s ease,color .3s ease,box-shadow .2s ease,opacity .2s}
+button:active,a:active{transform:scale(.97)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #9DBBFF;outline-offset:2px}
+h1{font-family:'Baloo 2','Nunito',sans-serif;letter-spacing:0}
+.pc-pop{animation:pcPop .55s cubic-bezier(.2,.9,.25,1.35) both}
+.pc-in{animation:pcIn .45s cubic-bezier(.2,.8,.2,1) both}
+.pc-float{animation:pcFloat 3.2s ease-in-out infinite}
+.pc-float2{animation:pcFloat 3.8s ease-in-out .6s infinite}
+.pc-ring{animation:pcRing 1.6s ease-in-out infinite;transform-origin:50% 10%}
+.pc-scroll{scrollbar-width:none}.pc-scroll::-webkit-scrollbar{display:none}
+.pc-conf{position:absolute;top:-24px;animation:pcFall 2s cubic-bezier(.3,.6,.4,1) both}
+@keyframes pcPop{0%{opacity:0;transform:scale(.4) rotate(-8deg)}100%{opacity:1;transform:none}}
+@keyframes pcIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes pcRing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}
+@keyframes pcFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(900px) rotate(760deg)}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFFFF;font-family:'Nunito',system-ui,sans-serif;color:#1F2937">
+
+<sc-if value="{{isIntro}}" hint-placeholder-val="{{ true }}">
+<div style="position:relative;height:{{panelH}};border-radius:0 0 48px 48px;overflow:hidden;transition:background-color .5s ease,height .5s cubic-bezier(.2,.8,.2,1);background:{{panel}}">
+<span style="position:absolute;left:-60px;bottom:-70px;width:220px;height:220px;border-radius:99px;background:rgba(255,255,255,.16)"></span>
+<span style="position:absolute;right:-40px;top:120px;width:120px;height:120px;border-radius:99px;background:rgba(255,255,255,.12)"></span>
+<span style="position:absolute;left:40px;top:96px;width:10px;height:10px;border-radius:99px;background:rgba(255,255,255,.7)"></span>
+<span style="position:absolute;right:70px;bottom:60px;width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.55);transform:rotate(20deg)"></span>
+
+<div style="position:absolute;top:18px;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between;z-index:2">
+<span style="display:flex;align-items:center;gap:8px"><span style="width:36px;height:36px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path><path d="M9 11h6M9 14h4"></path></svg></span><span style="font-family:'Baloo 2',sans-serif;font-size:21px;font-weight:800;color:{{logoColor}}">Pesan Cikgu</span></span>
+<div role="group" aria-label="Bahasa / Language" style="display:flex;background:rgba(255,255,255,.92);border-radius:99px;padding:3px;box-shadow:0 3px 0 rgba(17,24,39,.12)">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="2"><button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="width:46px;height:32px;border:none;border-radius:99px;font-size:13px;font-weight:900;{{l.style}}">{{l.code}}</button></sc-for>
+</div>
+</div>
+
+<sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;inset:0">
+<span class="pc-pop" style="position:absolute;right:42px;top:82px;width:64px;height:64px;border-radius:99px;background:#FFD43B;box-shadow:0 0 0 12px rgba(255,212,59,.3)"></span>
+<span class="pc-float2" style="position:absolute;left:30px;top:112px;width:86px;height:30px;border-radius:99px;background:#fff;opacity:.95"></span>
+<span class="pc-float2" style="position:absolute;left:58px;top:98px;width:40px;height:40px;border-radius:99px;background:#fff;opacity:.95"></span>
+<div class="pc-pop pc-float" style="position:absolute;left:95px;top:160px;width:200px;height:164px;border-radius:56px;background:#FFFFFF;box-shadow:0 18px 0 rgba(17,24,39,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+<span style="position:absolute;left:34px;bottom:-16px;width:40px;height:40px;background:#fff;border-radius:6px;transform:rotate(45deg)"></span>
+<span style="display:flex;gap:42px;position:relative"><span style="width:16px;height:22px;border-radius:99px;background:#1F2937"></span><span style="width:16px;height:22px;border-radius:99px;background:#1F2937"></span></span>
+<span style="display:flex;gap:70px;position:absolute;top:92px"><span style="width:20px;height:12px;border-radius:99px;background:#FFB3C7"></span><span style="width:20px;height:12px;border-radius:99px;background:#FFB3C7"></span></span>
+<svg width="64" height="26" viewBox="0 0 64 26" fill="none" stroke="#1F2937" stroke-width="6" stroke-linecap="round" aria-hidden="true" style="position:relative"><path d="M6 6c8 14 44 14 52 0"></path></svg>
+</div>
+<span class="pc-float" style="position:absolute;left:26px;top:300px;width:58px;height:58px;border-radius:20px;background:#FFC83D;display:flex;align-items:center;justify-content:center;transform:rotate(-10deg)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B2A00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7"></path></svg></span>
+<span class="pc-float2" style="position:absolute;right:28px;top:280px;width:58px;height:58px;border-radius:20px;background:#FF8FAB;display:flex;align-items:center;justify-content:center;transform:rotate(10deg)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5C0A26" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"></path></svg></span>
+<span class="pc-float" style="position:absolute;right:90px;top:384px;width:48px;height:48px;border-radius:99px;background:#5EE0A6;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#064E3B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</div>
+</sc-if>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0">
+<div class="pc-pop pc-float" style="position:absolute;left:52px;top:120px;width:170px;height:230px">
+<span style="position:absolute;left:45px;top:0;width:80px;height:50px;border:12px solid #C2410C;border-bottom:none;border-radius:40px 40px 0 0;box-sizing:border-box"></span>
+<span style="position:absolute;left:0;top:34px;width:170px;height:196px;border-radius:52px 52px 34px 34px;background:#FF6B4A;box-shadow:inset -14px -10px 0 rgba(0,0,0,.08)"></span>
+<span style="position:absolute;left:28px;top:120px;width:114px;height:84px;border-radius:24px;background:#FF8A6B;border:4px solid #E4572E;box-sizing:border-box"></span>
+<span style="position:absolute;left:62px;top:136px;width:46px;height:10px;border-radius:99px;background:#E4572E"></span>
+<span style="position:absolute;left:28px;top:70px;width:24px;height:24px;border-radius:99px;background:#FFD43B"></span>
+</div>
+<div class="pc-pop pc-float2" style="position:absolute;right:22px;top:170px;width:176px;background:#fff;border-radius:22px;padding:14px;box-shadow:0 14px 0 rgba(17,24,39,.1);display:flex;flex-direction:column;gap:10px;animation-delay:.15s">
+<span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900"><span style="width:22px;height:22px;border-radius:7px;background:#10A36B;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{t.il1}}</span>
+<span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900"><span style="width:22px;height:22px;border-radius:7px;background:#10A36B;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>{{t.il2}}</span>
+<span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;color:#5B6475"><span style="width:22px;height:22px;border-radius:7px;border:3px solid #C5CAD6;box-sizing:border-box;flex:none"></span>{{t.il3}}</span>
+</div>
+<span class="pc-pop" style="position:absolute;right:40px;top:380px;height:34px;padding:0 14px;border-radius:99px;background:#1F2937;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;animation-delay:.3s">{{t.il4}}</span>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0">
+<div class="pc-pop pc-float" style="position:absolute;left:60px;top:110px;width:190px;height:200px;border-radius:32px;background:#fff;box-shadow:0 16px 0 rgba(17,24,39,.12);overflow:hidden;display:flex;flex-direction:column">
+<span style="height:56px;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif;font-size:21px;font-weight:800">{{t.il5}}</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif;font-size:88px;font-weight:800;color:#1F2937;line-height:1">2</span>
+</div>
+<span class="pc-pop" style="position:absolute;right:40px;top:100px;width:84px;height:84px;border-radius:99px;background:#FFD43B;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 12px rgba(255,212,59,.35);animation-delay:.2s"><svg class="pc-ring" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3B2A00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg></span>
+<span class="pc-pop pc-float2" style="position:absolute;right:24px;top:280px;padding:10px 14px;border-radius:18px;background:#fff;font-size:13px;font-weight:900;box-shadow:0 10px 0 rgba(17,24,39,.1);animation-delay:.35s">{{t.il6}}</span>
+<span class="pc-pop pc-float" style="position:absolute;left:30px;top:334px;padding:10px 14px;border-radius:18px;background:#fff;font-size:13px;font-weight:900;box-shadow:0 10px 0 rgba(17,24,39,.1);animation-delay:.5s">{{t.il7}}</span>
+</div>
+</sc-if>
+</div>
+
+<div style="padding:24px 28px 0;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:8px">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="3"><button onClick="{{d.go}}" aria-label="{{d.aria}}" style="height:10px;border:none;padding:0;border-radius:99px;transition:all .35s cubic-bezier(.2,.8,.2,1);{{d.style}}"></button></sc-for>
+</div>
+<div class="pc-in" style="display:flex;flex-direction:column;gap:8px"><h1 style="margin:0;font-size:31px;font-weight:800;line-height:1.1">{{slideT}}</h1><p style="margin:0;font-size:16px;font-weight:700;color:#5B6475;line-height:1.5">{{slideP}}</p></div>
+</div>
+
+<div style="position:absolute;left:28px;right:28px;bottom:26px;display:flex;flex-direction:column;gap:10px">
+<sc-if value="{{notLast}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:10px;align-items:center">
+<button onClick="{{skip}}" style="height:60px;padding:0 18px;border:none;border-radius:20px;background:#F3F5F9;color:#1F2937;font-size:16px;font-weight:900">{{t.skip}}</button>
+<button onClick="{{next}}" style="flex:1;height:60px;border:none;border-radius:20px;background:#2563EB;color:#fff;font-size:18px;font-weight:900;box-shadow:0 6px 0 #1A47B0">{{t.next}}</button>
+</div>
+</sc-if>
+<sc-if value="{{isLast}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="display:flex;flex-direction:column;gap:10px">
+<button onClick="{{asParent}}" style="height:60px;border:none;border-radius:20px;background:#FFC83D;color:#3B2A00;font-size:18px;font-weight:900;box-shadow:0 6px 0 #D9A21A;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>{{t.asParent}}</button>
+<button onClick="{{asTeacher}}" style="height:60px;border:none;border-radius:20px;background:#6D28D9;color:#fff;font-size:18px;font-weight:900;box-shadow:0 6px 0 #4C1D95;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7"></path></svg>{{t.asTeacher}}</button>
+<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;font-size:14px;font-weight:800;color:#5B6475;padding-top:4px"><span>{{t.haveAcc}}</span><a href="Main.dc.html" style="font-weight:900">{{t.login}}</a><span>·</span><a href="Admin.dc.html" style="font-weight:900">{{t.admin}}</a></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isForm}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="position:absolute;inset:0;display:flex;flex-direction:column;background:{{roleBg}}">
+<div style="position:relative;padding:16px 20px 26px;color:{{roleFg}};overflow:hidden">
+<span style="position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:99px;background:rgba(255,255,255,.22)"></span>
+<span style="position:absolute;left:210px;top:96px;width:12px;height:12px;border-radius:4px;background:rgba(255,255,255,.6);transform:rotate(20deg)"></span>
+<div style="display:flex;align-items:center;justify-content:space-between;position:relative">
+<button onClick="{{toIntro}}" aria-label="{{t.back}}" style="width:44px;height:44px;border:none;border-radius:14px;background:rgba(255,255,255,.9);color:#1F2937;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<div role="group" aria-label="Bahasa / Language" style="display:flex;background:rgba(255,255,255,.92);border-radius:99px;padding:3px"><sc-for list="{{langs}}" as="l" hint-placeholder-count="2"><button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="width:46px;height:32px;border:none;border-radius:99px;font-size:13px;font-weight:900;{{l.style}}">{{l.code}}</button></sc-for></div>
+</div>
+<div style="position:relative;margin-top:16px;font-size:13px;font-weight:900;opacity:.85">{{stepLabel}}</div>
+<h1 style="position:relative;margin:2px 0 4px;font-size:30px;font-weight:800;line-height:1.1">{{formTitle}}</h1>
+<div style="position:relative;font-size:14px;font-weight:700;line-height:1.45;max-width:320px;opacity:.9">{{formSub}}</div>
+</div>
+<div class="pc-scroll" style="flex:1;overflow-y:auto;background:#fff;border-radius:32px 32px 0 0;padding:22px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<button onClick="{{fillSample}}" style="align-self:flex-start;height:36px;padding:0 14px;border-radius:99px;border:2px dashed #B9C0CE;background:#fff;color:#475066;font-size:13px;font-weight:900">{{t.sample}}</button>
+
+<sc-if value="{{isParent}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:16px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900">{{t.name}}<input value="{{pName}}" onChange="{{onPName}}" autocomplete="name" placeholder="{{t.namePh}}" style="height:52px;border-radius:14px;border:2px solid #E2E5EC;padding:0 14px;font-size:16px;font-weight:700;color:#1F2937;outline:none"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900">{{t.phone}}<input value="{{pPhone}}" onChange="{{onPPhone}}" inputmode="tel" autocomplete="tel" placeholder="012-345 6789" style="height:52px;border-radius:14px;border:2px solid #E2E5EC;padding:0 14px;font-size:16px;font-weight:700;color:#1F2937;outline:none"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900">{{t.email}}<input value="{{pEmail}}" onChange="{{onPEmail}}" inputmode="email" autocomplete="email" placeholder="nama@email.com" style="height:52px;border-radius:14px;border:2px solid #E2E5EC;padding:0 14px;font-size:16px;font-weight:700;color:#1F2937;outline:none"></label>
+<div style="display:flex;flex-direction:column;gap:8px;background:#FFF7DB;border-radius:20px;padding:14px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900;color:#3B2A00">{{t.childCode}}
+<span style="display:flex;gap:8px"><input value="{{code}}" onChange="{{onCode}}" placeholder="SKTC-1A-024" style="flex:1;min-width:0;height:50px;border-radius:14px;border:2px solid #F2D98A;padding:0 14px;font-size:16px;font-weight:800;color:#1F2937;letter-spacing:1px;outline:none;text-transform:uppercase"><button onClick="{{addChild}}" style="height:50px;padding:0 16px;border:none;border-radius:14px;background:#1F2937;color:#fff;font-size:15px;font-weight:900">{{t.add}}</button></span></label>
+<span style="font-size:12px;font-weight:700;color:#6B4E00;line-height:1.4">{{t.childHint}}</span>
+<sc-for list="{{kids}}" as="k" hint-placeholder-count="1">
+<div class="pc-pop" style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 12px">
+<span style="width:40px;height:40px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;flex:none;{{k.av}}">{{k.ini}}</span>
+<span style="display:flex;flex-direction:column;flex:1"><span style="font-size:15px;font-weight:900">{{k.name}}</span><span style="font-size:12px;font-weight:700;color:#5B6475">{{k.cls}} · SK Taman Ceria</span></span>
+<span style="font-size:12px;font-weight:900;color:#047857;background:#E2F7EA;border-radius:99px;padding:3px 9px">{{t.linkedOk}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isTeacher}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:16px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900">{{t.name}}<input value="{{tName}}" onChange="{{onTName}}" autocomplete="name" placeholder="{{t.namePhT}}" style="height:52px;border-radius:14px;border:2px solid #E2E5EC;padding:0 14px;font-size:16px;font-weight:700;color:#1F2937;outline:none"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900">{{t.emailT}}<input value="{{tEmail}}" onChange="{{onTEmail}}" inputmode="email" autocomplete="email" placeholder="nama@moe-dl.edu.my" style="height:52px;border-radius:14px;border:2px solid #E2E5EC;padding:0 14px;font-size:16px;font-weight:700;color:#1F2937;outline:none"></label>
+<div style="display:flex;flex-direction:column;gap:8px;background:#F1EBFF;border-radius:20px;padding:14px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900;color:#3B1A78">{{t.schoolCode}}<input value="{{tSchool}}" onChange="{{onTSchool}}" placeholder="SKTC2026" style="height:50px;border-radius:14px;border:2px solid #D7C6FB;padding:0 14px;font-size:16px;font-weight:800;color:#1F2937;letter-spacing:1px;outline:none;text-transform:uppercase"></label>
+<sc-if value="{{schoolOk}}" hint-placeholder-val="{{ false }}"><div class="pc-pop" style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;font-size:14px;font-weight:900"><span style="width:26px;height:26px;border-radius:99px;background:#10A36B;display:flex;align-items:center;justify-content:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>SK Taman Ceria, Kuala Lumpur</div></sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:15px;font-weight:900">{{t.roleQ}}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{roles}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="height:42px;padding:0 14px;border-radius:99px;font-size:14px;font-weight:900;{{o.style}}">{{o.label}}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:15px;font-weight:900">{{t.classQ}}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{classes}}" as="o" hint-placeholder-count="4"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="height:42px;padding:0 14px;border-radius:99px;font-size:14px;font-weight:900;{{o.style}}">{{o.label}}</button></sc-for></div></div>
+</div>
+</sc-if>
+
+<label style="display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:700;color:#374151;line-height:1.45"><input type="checkbox" checked="{{agree}}" onChange="{{toggleAgree}}" style="width:22px;height:22px;margin:0;accent-color:#2563EB;flex:none"><span>{{t.agree}}</span></label>
+</div>
+<div style="padding:12px 20px 20px;background:#fff;border-top:2px solid #F3F5F9">
+<button onClick="{{sendCode}}" disabled="{{cantSend}}" style="width:100%;height:58px;border:none;border-radius:18px;font-size:17px;font-weight:900;{{sendStyle}}">{{t.sendCode}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isOtp}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px">
+<button onClick="{{toForm}}" aria-label="{{t.back}}" style="width:44px;height:44px;border:none;border-radius:14px;background:#F3F5F9;color:#1F2937;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<div role="group" aria-label="Bahasa / Language" style="display:flex;background:#F3F5F9;border-radius:99px;padding:3px"><sc-for list="{{langs}}" as="l" hint-placeholder-count="2"><button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="width:46px;height:32px;border:none;border-radius:99px;font-size:13px;font-weight:900;{{l.style}}">{{l.code}}</button></sc-for></div>
+</div>
+<div style="flex:1;padding:10px 28px;display:flex;flex-direction:column;gap:16px">
+<span class="pc-pop" style="width:84px;height:84px;border-radius:28px;background:{{roleBg}};display:flex;align-items:center;justify-content:center;transform:rotate(-6deg)"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="{{roleFg}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"></rect><path d="M10 18h4"></path></svg></span>
+<div style="font-size:13px;font-weight:900;color:#5B6475">{{stepLabel}}</div>
+<h1 style="margin:-10px 0 0;font-size:30px;font-weight:800;line-height:1.1">{{t.otpT}}</h1>
+<p style="margin:0;font-size:15px;font-weight:700;color:#5B6475;line-height:1.5">{{otpSub}}</p>
+<input aria-label="{{t.otpT}}" value="{{otp}}" onChange="{{onOtp}}" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" style="height:72px;border-radius:20px;border:3px solid {{otpBorder}};background:#FBFCFE;text-align:center;font-family:'Baloo 2',sans-serif;font-size:36px;font-weight:800;letter-spacing:14px;color:#1F2937;outline:none;transition:border-color .3s">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:800">
+<button onClick="{{fillOtp}}" style="height:38px;padding:0 14px;border-radius:99px;border:2px dashed #B9C0CE;background:#fff;color:#475066;font-size:13px;font-weight:900">{{t.otpFill}}</button>
+<sc-if value="{{counting}}" hint-placeholder-val="{{ true }}"><span style="color:#5B6475">{{resendLabel}}</span></sc-if>
+<sc-if value="{{canResend}}" hint-placeholder-val="{{ false }}"><button onClick="{{resend}}" style="border:none;background:none;color:#1D4ED8;font-size:14px;font-weight:900;padding:8px">{{t.resend}}</button></sc-if>
+</div>
+</div>
+<div style="padding:12px 20px 20px">
+<button onClick="{{verify}}" disabled="{{cantVerify}}" style="width:100%;height:58px;border:none;border-radius:18px;font-size:17px;font-weight:900;{{verifyStyle}}">{{t.verify}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff">
+<div style="position:relative;height:330px;background:{{roleBg}};border-radius:0 0 48px 48px;overflow:hidden;display:flex;align-items:center;justify-content:center">
+<span style="position:absolute;left:-50px;bottom:-60px;width:180px;height:180px;border-radius:99px;background:rgba(255,255,255,.18)"></span>
+<span style="position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:99px;background:rgba(255,255,255,.2)"></span>
+<span class="pc-pop" style="width:130px;height:130px;border-radius:99px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 18px rgba(255,255,255,.3),0 14px 0 rgba(17,24,39,.12)"><span style="width:92px;height:92px;border-radius:99px;background:#10A36B;display:flex;align-items:center;justify-content:center"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></span>
+</div>
+<div class="pc-in" style="padding:26px 28px 0;display:flex;flex-direction:column;gap:12px">
+<h1 style="margin:0;font-size:31px;font-weight:800;line-height:1.1">{{doneTitle}}</h1>
+<p style="margin:0;font-size:16px;font-weight:700;color:#5B6475;line-height:1.5">{{doneSub}}</p>
+<sc-if value="{{isParent}}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:10px;flex-wrap:wrap"><sc-for list="{{kids}}" as="k" hint-placeholder-count="2"><span style="display:flex;align-items:center;gap:8px;border:2px solid #ECEEF3;border-radius:99px;padding:5px 12px 5px 5px;font-size:14px;font-weight:900"><span style="width:30px;height:30px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:14px;{{k.av}}">{{k.ini}}</span>{{k.name}} · {{k.cls}}</span></sc-for></div></sc-if>
+<sc-if value="{{isTeacher}}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;display:flex;align-items:center;gap:8px;border:2px solid #ECEEF3;border-radius:99px;padding:8px 14px;font-size:14px;font-weight:900">{{teacherChip}}</span></sc-if>
+</div>
+<div style="position:absolute;left:28px;right:28px;bottom:26px">
+<sc-if value="{{isParent}}" hint-placeholder-val="{{ true }}"><a href="Main.dc.html" style="height:60px;border-radius:20px;background:#2563EB;color:#fff;font-size:18px;font-weight:900;box-shadow:0 6px 0 #1A47B0;display:flex;align-items:center;justify-content:center;text-decoration:none">{{t.enter}} →</a></sc-if>
+<sc-if value="{{isTeacher}}" hint-placeholder-val="{{ false }}"><a href="Teacher.dc.html" style="height:60px;border-radius:20px;background:#2563EB;color:#fff;font-size:18px;font-weight:900;box-shadow:0 6px 0 #1A47B0;display:flex;align-items:center;justify-content:center;text-decoration:none">{{t.enter}} →</a></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" class="pc-in" style="position:absolute;left:20px;right:20px;bottom:100px;z-index:30;background:#1F2937;color:#fff;border-radius:16px;padding:14px 16px;font-size:14px;font-weight:800;box-shadow:0 10px 24px rgba(17,24,39,.25)">{{toast}}</div>
+</sc-if>
+<sc-if value="{{confetti}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;z-index:40;overflow:hidden"><sc-for list="{{pieces}}" as="c" hint-placeholder-count="34"><span class="pc-conf" style="{{c.style}}"></span></sc-for></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = {step:'intro',i:0,lang:'bm',role:'parent',pName:'',pPhone:'',pEmail:'',code:'',kids:[],tName:'',tEmail:'',tSchool:'',tRole:'class',tClass:'1 Arif',agree:false,otp:'',timer:0,toast:null,confetti:0};
+  componentWillUnmount(){clearInterval(this._i);clearTimeout(this._c);clearTimeout(this._p);}
+  say(m){clearTimeout(this._c);this.setState({toast:m});this._c=setTimeout(()=>this.setState({toast:null}),2600);}
+  party(){clearTimeout(this._p);this.setState({confetti:Date.now()});this._p=setTimeout(()=>this.setState({confetti:0}),2500);}
+  startTimer(){clearInterval(this._i);this.setState({timer:45});this._i=setInterval(()=>{const t=this.state.timer-1;this.setState({timer:Math.max(0,t)});if(t<=0)clearInterval(this._i);},1000);}
+  pieces(){if(this._pc)return this._pc;const col=['#FFC83D','#FF6B4A','#2F62EE','#10A36B','#FF8FAB','#8B5CF6','#5EE0A6'];let seed=5;const r=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};const out=[];for(let i=0;i<36;i++){const w=7+Math.round(r()*7),h=w+Math.round(r()*8);out.push({style:'left:'+Math.round(r()*96)+'%;width:'+w+'px;height:'+h+'px;background:'+col[i%col.length]+';border-radius:'+(r()>.5?'99px':'3px')+';animation-delay:'+(r()*.45).toFixed(2)+'s;animation-duration:'+(1.6+r()*.9).toFixed(2)+'s'});}return this._pc=out;}
+  T(){return {
+    bm:{skip:'Langkau',next:'Seterusnya',s0t:'Semua pesanan cikgu, satu tempat',s0p:'Kerja rumah, borang, yuran dan aktiviti anak tersusun ikut tarikh. Tak perlu skrol mesej group lagi.',s1t:'Beg siap sebelum tidur',s1p:'Setiap malam pukul 8, dapat senarai barang untuk esok. Tick sambil kemas beg, cikgu pun tahu.',s2t:'Tak terlepas tarikh akhir',s2p:'Ingatan automatik 3 hari dan 1 hari sebelum. Daftar akaun untuk mula.',asParent:'Daftar sebagai ibu bapa',asTeacher:'Daftar sebagai cikgu',haveAcc:'Sudah ada akaun?',login:'Log masuk',admin:'Admin sekolah',il1:'Buku latihan',il2:'Baju sukan',il3:'Botol air',il4:'8:00 malam',il5:'DISEMBER',il6:'3 hari lagi: borang lawatan',il7:'Esok: yuran PIBG',back:'Kembali',step:'Langkah',of:'daripada',fP:'Daftar ibu bapa',fT:'Daftar cikgu',subP:'Hanya 1 minit. Kami akan hantar kod pengesahan ke telefon anda.',subT:'Guna e-mel rasmi sekolah supaya admin sekolah boleh sahkan anda.',sample:'Isi data contoh',name:'Nama penuh',namePh:'Cth: Aminah binti Yusof',namePhT:'Cth: Nurul Huda binti Hassan',phone:'No. telefon bimbit',email:'E-mel (pilihan)',emailT:'E-mel rasmi sekolah',childCode:'Kod pautan anak',childHint:'Kod ada dalam surat daripada sekolah, atau minta daripada guru kelas. Tambah semua anak anda.',add:'Tambah',linkedOk:'Dipautkan',schoolCode:'Kod sekolah',roleQ:'Peranan anda',rClass:'Guru kelas',rSub:'Guru subjek',rCca:'Guru penasihat CCA',classQ:'Kelas',agree:'Saya bersetuju dengan Terma Penggunaan dan Notis Privasi (PDPA) Pesan Cikgu.',sendCode:'Hantar kod pengesahan',otpT:'Masukkan kod pengesahan',otpSubP:'Kami telah hantar kod 6 digit melalui SMS ke ',otpSubT:'Kami telah hantar kod 6 digit ke e-mel ',otpFill:'Isi kod demo',resendIn:'Hantar semula dalam 0:',resend:'Hantar semula kod',verify:'Sahkan & daftar',hi:'Selamat datang, ',doneP:'Akaun anda sudah sedia. Semua pesanan untuk anak-anak anda akan muncul di sini.',doneT:'Akaun cikgu anda telah disahkan oleh SK Taman Ceria. Jom hantar pesanan pertama!',enter:'Masuk Pesan Cikgu',badCode:'Kod terlalu pendek. Semak semula kod anak.',noCode:'Kod tidak dijumpai. Minta kod daripada guru kelas.',resent:'Kod baharu telah dihantar',badOtp:'Kod mesti 6 digit'},
+    en:{skip:'Skip',next:'Next',s0t:'Every teacher message, one place',s0p:'Homework, forms, fees and activities sorted by date. No more scrolling through group chats.',s1t:'Bag packed before bedtime',s1p:"Every night at 8pm, get tomorrow's checklist. Tick as you pack and the teacher knows too.",s2t:'Never miss a deadline',s2p:'Automatic reminders 3 days and 1 day before. Sign up to get started.',asParent:'Sign up as a parent',asTeacher:'Sign up as a teacher',haveAcc:'Have an account?',login:'Log in',admin:'School admin',il1:'Exercise book',il2:'Sports shirt',il3:'Water bottle',il4:'8:00 pm',il5:'DECEMBER',il6:'3 days left: trip form',il7:'Tomorrow: PTA fee',back:'Back',step:'Step',of:'of',fP:'Parent sign up',fT:'Teacher sign up',subP:"Takes 1 minute. We'll send a verification code to your phone.",subT:'Use your official school email so the school admin can verify you.',sample:'Fill sample data',name:'Full name',namePh:'e.g. Aminah binti Yusof',namePhT:'e.g. Nurul Huda binti Hassan',phone:'Mobile number',email:'Email (optional)',emailT:'Official school email',childCode:'Child link code',childHint:'Find it in the school letter or ask the class teacher. Add all your children.',add:'Add',linkedOk:'Linked',schoolCode:'School code',roleQ:'Your role',rClass:'Class teacher',rSub:'Subject teacher',rCca:'CCA advisor',classQ:'Class',agree:'I agree to the Pesan Cikgu Terms of Use and Privacy Notice (PDPA).',sendCode:'Send verification code',otpT:'Enter verification code',otpSubP:'We sent a 6-digit code by SMS to ',otpSubT:'We sent a 6-digit code to ',otpFill:'Fill demo code',resendIn:'Resend in 0:',resend:'Resend code',verify:'Verify & sign up',hi:'Welcome, ',doneP:'Your account is ready. Every message for your children will show up here.',doneT:'Your teacher account has been verified by SK Taman Ceria. Time to send your first message!',enter:'Enter Pesan Cikgu',badCode:'Code too short. Check the child code again.',noCode:'Code not found. Ask the class teacher for a code.',resent:'A new code has been sent',badOtp:'The code must be 6 digits'}};}
+  renderVals(){
+    const S=this.state,t=this.T()[S.lang],i=S.i,P=['#4F7CFF','#FFC83D','#FF8FAB'],par=S.role==='parent';
+    const set=k=>e=>this.setState({[k]:e.target.value});
+    const langs=[['bm','BM'],['en','EN']].map(([k,c])=>({code:c,on:S.lang===k,pick:()=>this.setState({lang:k}),style:S.lang===k?'background:#1F2937;color:#fff':'background:transparent;color:#1F2937'}));
+    const dots=[0,1,2].map(k=>({aria:(S.lang==='bm'?'Slaid ':'Slide ')+(k+1),go:()=>this.setState({i:k}),style:k===i?'width:34px;background:#2563EB':'width:10px;background:#D5D9E2'}));
+    const DK=[{name:'Abu Bakar',cls:'1 Arif',ini:'A',av:'background:#FFD86B;color:#5B3A00'},{name:'Siti Aisyah',cls:'4 Bestari',ini:'S',av:'background:#FFC2D4;color:#7A1236'}];
+    const chip=on=>on?'background:#6D28D9;color:#fff;border:2px solid #6D28D9':'background:#fff;color:#1F2937;border:2px solid #ECEEF3';
+    const roles=[['class',t.rClass],['subject',t.rSub],['cca',t.rCca]].map(([k,l])=>({label:l,on:S.tRole===k,style:chip(S.tRole===k),pick:()=>this.setState({tRole:k})}));
+    const classes=['1 Arif','1 Bestari','2 Arif','4 Bestari'].map(c=>({label:c,on:S.tClass===c,style:chip(S.tClass===c),pick:()=>this.setState({tClass:c})}));
+    const okP=S.pName.trim().length>2&&S.pPhone.replace(/\D/g,'').length>=9&&S.kids.length>0&&S.agree;
+    const okT=S.tName.trim().length>2&&/@.+\./.test(S.tEmail)&&S.tSchool.trim().length>=4&&S.agree;
+    const ok=par?okP:okT,otpOk=S.otp.length===6;
+    const on=b=>b?'background:#2563EB;color:#fff;box-shadow:0 6px 0 #1A47B0':'background:#E5E8EF;color:#6B7280;cursor:not-allowed';
+    const first=(par?S.pName:S.tName).trim().split(' ')[0]||(par?'Aminah':'Nurul');
+    const stepN=S.step==='form'?1:2;
+    const roleLabel={class:t.rClass,subject:t.rSub,cca:t.rCca}[S.tRole];
+    return {
+      t,langs,dots,isIntro:S.step==='intro',isForm:S.step==='form',isOtp:S.step==='otp',isDone:S.step==='done',
+      panel:P[i],panelH:i===2?'404px':'470px',logoColor:i===0?'#FFFFFF':'#1F2937',s0:i===0,s1:i===1,s2:i===2,isLast:i===2,notLast:i<2,
+      slideT:[t.s0t,t.s1t,t.s2t][i],slideP:[t.s0p,t.s1p,t.s2p][i],
+      next:()=>this.setState({i:Math.min(2,i+1)}),skip:()=>this.setState({i:2}),
+      asParent:()=>this.setState({step:'form',role:'parent',agree:false}),asTeacher:()=>this.setState({step:'form',role:'teacher',agree:false}),
+      toIntro:()=>this.setState({step:'intro'}),toForm:()=>{clearInterval(this._i);this.setState({step:'form',otp:''});},
+      isParent:par,isTeacher:!par,roleBg:par?'#FFC83D':'#6D28D9',roleFg:par?'#3B2A00':'#FFFFFF',
+      stepLabel:t.step+' '+stepN+' '+t.of+' 2',formTitle:par?t.fP:t.fT,formSub:par?t.subP:t.subT,
+      fillSample:()=>this.setState(par?{pName:'Aminah binti Yusof',pPhone:'012-345 6789',pEmail:'aminah.yusof@gmail.com',kids:DK,agree:true}:{tName:'Nurul Huda binti Hassan',tEmail:'nurul.huda@moe-dl.edu.my',tSchool:'SKTC2026',tRole:'class',tClass:'1 Arif',agree:true}),
+      pName:S.pName,pPhone:S.pPhone,pEmail:S.pEmail,code:S.code,onPName:set('pName'),onPPhone:set('pPhone'),onPEmail:set('pEmail'),onCode:set('code'),
+      kids:S.kids,addChild:()=>{if(S.code.trim().length<4){this.say(t.badCode);return;}const nx=DK.find(k=>!S.kids.some(x=>x.name===k.name));if(!nx){this.say(t.noCode);return;}this.setState({kids:S.kids.concat([nx]),code:''});},
+      tName:S.tName,tEmail:S.tEmail,tSchool:S.tSchool,onTName:set('tName'),onTEmail:set('tEmail'),onTSchool:set('tSchool'),schoolOk:S.tSchool.trim().length>=4,roles,classes,
+      agree:S.agree,toggleAgree:()=>this.setState({agree:!S.agree}),
+      cantSend:!ok,sendStyle:on(ok),sendCode:()=>{if(!ok)return;this.setState({step:'otp',otp:''});this.startTimer();},
+      otpSub:(par?t.otpSubP+(S.pPhone||'012-345 6789'):t.otpSubT+(S.tEmail||'nama@moe-dl.edu.my'))+'.',
+      otp:S.otp,onOtp:e=>this.setState({otp:e.target.value.replace(/\D/g,'').slice(0,6)}),otpBorder:otpOk?'#10A36B':'#E2E5EC',
+      fillOtp:()=>this.setState({otp:'482915'}),counting:S.timer>0,canResend:S.timer<=0,resendLabel:t.resendIn+String(S.timer).padStart(2,'0'),
+      resend:()=>{this.startTimer();this.say(t.resent);},
+      cantVerify:!otpOk,verifyStyle:on(otpOk),verify:()=>{if(!otpOk){this.say(t.badOtp);return;}clearInterval(this._i);this.setState({step:'done'});this.party();},
+      doneTitle:t.hi+first+'!',doneSub:par?t.doneP:t.doneT,teacherChip:roleLabel+(S.tRole==='class'?' '+S.tClass:'')+' · SK Taman Ceria',
+      hasToast:!!S.toast,toast:S.toast||'',confetti:!!S.confetti,pieces:this.pieces()
+    };
+  }
+}
+</script>
+</body>
+</html>
