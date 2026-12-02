@@ -1,0 +1,95 @@
+import type { PostCategory, TeacherPost } from "@/lib/teacher/types";
+import { Icon, type IconName } from "./Icon";
+
+// Category → [label, chip background, chip/icon color] (prototype C()).
+const CATEGORY: Record<
+  PostCategory,
+  [label: string, bg: string, fg: string, icon: IconName]
+> = {
+  hw: ["Kerja rumah", "#F1EBFF", "#6D28D9", "hw"],
+  bag: ["Peringatan barang", "#FFF2D1", "#8A4B08", "bag"],
+  evt: ["Aktiviti", "#E2F7EA", "#047857", "evt"],
+  con: ["Borang kebenaran", "#FFE6EE", "#B0174F", "con"],
+  pay: ["Bayaran", "#FFF2D1", "#8A4B08", "pay"],
+  ann: ["Pengumuman", "#E6EFFF", "#1D4ED8", "ann"],
+};
+
+function progressBarColor(pct: number) {
+  return pct >= 80 ? "#10A36B" : pct >= 50 ? "#2563EB" : "#F59E0B";
+}
+
+// Prototype priority styling: high → yellow, urgent → red (pris map).
+const PRIORITY: Record<
+  Exclude<TeacherPost["priority"], "normal">,
+  [label: string, bg: string, fg: string]
+> = {
+  high: ["Penting", "#FFF2D1", "#8A4B08"],
+  urgent: ["Segera", "#FFE4DE", "#B42318"],
+};
+
+export function PostCard({ post }: { post: TeacherPost }) {
+  const [label, bg, fg, icon] = CATEGORY[post.category];
+  const pct = Math.round((post.read / post.total) * 100);
+
+  return (
+    <article className="tp-card flex flex-col gap-3 rounded-[22px] border-2 border-[#ECEEF3] bg-white p-4 sm:flex-row sm:items-center sm:gap-3.5">
+      <span
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+        style={{ background: bg, color: fg }}
+      >
+        <Icon name={icon} size={25} />
+      </span>
+
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex flex-wrap gap-1.5">
+          <span
+            className="rounded-full px-2.5 py-0.5 text-xs font-extrabold"
+            style={{ background: bg, color: fg }}
+          >
+            {label}
+          </span>
+          {post.isNew && (
+            <span className="tp-pop rounded-full bg-[#FFC83D] px-2.5 py-0.5 text-xs font-black text-[#3B2A00]">
+              Baru dihantar
+            </span>
+          )}
+          {post.weekly && (
+            <span className="rounded-full bg-[#F3F5F9] px-2.5 py-0.5 text-xs font-extrabold text-[#475066]">
+              Ulang mingguan
+            </span>
+          )}
+          {post.priority !== "normal" && (
+            <span
+              className="rounded-full px-2.5 py-0.5 text-xs font-extrabold"
+              style={{
+                background: PRIORITY[post.priority][1],
+                color: PRIORITY[post.priority][2],
+              }}
+            >
+              {PRIORITY[post.priority][0]}
+            </span>
+          )}
+        </span>
+        <span className="text-base font-black text-[#1F2937]">{post.title}</span>
+        <span className="text-[13px] font-bold text-[#5B6475]">
+          {post.dueLabel}
+        </span>
+      </span>
+
+      <span className="flex w-full flex-col gap-1.5 sm:w-47">
+        <span className="text-right text-sm font-black text-[#1D4ED8]">
+          {post.read}/{post.total} dibaca
+        </span>
+        <span className="block h-2.5 overflow-hidden rounded-full bg-[#EEF1F6]">
+          <span
+            className="tp-bar block h-full rounded-full"
+            style={{
+              width: `${pct}%`,
+              background: progressBarColor(pct),
+            }}
+          />
+        </span>
+      </span>
+    </article>
+  );
+}
