@@ -1,0 +1,45 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "./Icon";
+
+const NAV: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: "/teacher", label: "Papan pemuka", icon: "dashboard" },
+  { href: "/teacher/posts", label: "Pesanan saya", icon: "posts" },
+  { href: "/teacher/create", label: "Cipta pesanan", icon: "plus" },
+  { href: "/teacher/class", label: "Kelas saya", icon: "classroom" },
+];
+
+// Exact-match active state so /teacher/posts doesn't also match /teacher.
+function isActive(pathname: string, href: string) {
+  return pathname === href;
+}
+
+export function SidebarNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:overflow-visible">
+      {NAV.map((item) => {
+        const active = isActive(pathname, item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className="flex h-12 shrink-0 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-black whitespace-nowrap no-underline"
+            style={
+              active
+                ? { background: "#F1EBFF", color: "#6D28D9" }
+                : { background: "transparent", color: "#374151" }
+            }
+          >
+            <Icon name={item.icon} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
