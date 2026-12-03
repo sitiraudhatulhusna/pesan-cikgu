@@ -1,6 +1,11 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function TestSupabasePage() {
+function Probe() {
+  return <p>Checking…</p>;
+}
+
+async function ProbeResult() {
   try {
     const supabase = await createClient();
     const { error } = await supabase.from("_test").select("count").limit(1);
@@ -14,4 +19,12 @@ export default async function TestSupabasePage() {
     const message = e instanceof Error ? e.message : String(e);
     return <p>Failed: {message}</p>;
   }
+}
+
+export default function TestSupabasePage() {
+  return (
+    <Suspense fallback={<Probe />}>
+      <ProbeResult />
+    </Suspense>
+  );
 }
