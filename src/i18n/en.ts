@@ -1,0 +1,195 @@
+import type { Dict } from "./bm";
+
+export const en: Dict = {
+  // header / common
+  appName: "Pesan Cikgu",
+  navFeatures: "Features",
+  navHow: "How it works",
+  navWho: "Who it's for",
+  login: "Log in",
+  register: "Sign up free",
+  enterPortal: "Enter portal",
+  logout: "Log out",
+  language: "Language",
+  parent: "Parents",
+  teacher: "Teachers",
+  admin: "School admin",
+  loading: "Loading...",
+  back: "Back",
+  close: "Close",
+
+  // hero
+  heroBadge: "For primary schools in Malaysia",
+  heroTitle: "Every teacher message, in one place.",
+  heroText:
+    "Homework, consent forms, fees and activities sorted by deadline. No more messages drowning in the WhatsApp group or paper slips lost in the school bag.",
+  heroCtaParent: "Sign up as a parent",
+  heroCtaTeacher: "Sign up as a teacher",
+  heroNote: "Free for parents · Available in BM & English",
+  heroGreeting: "Good evening, Puan Aminah",
+  heroGreetingSub: "Abu has 3 things this week",
+  heroChecklistTitle: "School bag for tomorrow",
+  heroCheckItem1: "Exercise books",
+  heroCheckItem2: "Sports kit",
+  heroCheckItem3: "Water bottle",
+  heroCard1Title: "Maths worksheet",
+  heroCard1Due: "Today 9:00 pm",
+  heroCard2Title: "Zoo Negara trip form",
+  heroCard2Due: "Wed, 2 Dec",
+  heroFloat1: "New message for Abu",
+  heroFloat2: "26/32 parents have read",
+
+  // problems
+  problemsTitle: "Why Pesan Cikgu?",
+  problemsSub: "Three problems every primary school parent knows",
+  problem1Title: "Important messages drown",
+  problem1Text:
+    "50 group messages a day. The teacher's note gets lost between food photos and stickers.",
+  problem2Title: "Paper slips disappear",
+  problem2Text:
+    "Consent forms and fee slips crumple in the school bag, found after the deadline.",
+  problem3Title: "Forgotten dates & items",
+  problem3Text:
+    "Sports kit tomorrow? Collection money? The excursion checklist? Only the teacher remembers.",
+
+  // features
+  featuresTitle: "Features",
+  featuresSub: "Everything families and teachers need, in one app",
+  feature1Title: "Categorised messages",
+  feature1Text: "Homework, fees, activities and forms — separated and clear.",
+  feature2Title: "Deadline board",
+  feature2Text:
+    "Today, this week, coming up. See instantly what matters most.",
+  feature3Title: "Calendar view",
+  feature3Text:
+    "Sync with your family's Google Calendar or Apple Calendar.",
+  feature4Title: "Automatic reminders",
+  feature4Text: "Get a nudge 3 days and 1 day before every deadline.",
+  feature5Title: "Read receipts",
+  feature5Text:
+    "Teachers see who has read — no more 'I never got the message'.",
+  feature6Title: "Digital consent forms",
+  feature6Text: "Approve or decline right from your phone.",
+  feature7Title: "Search & archive",
+  feature7Text: "Find old messages by category, class or date.",
+  feature8Title: "Targeted delivery",
+  feature8Text: "Messages arrive for your child — not someone else's class.",
+
+  // how it works
+  howTitle: "How it works",
+  howSub: "Four steps, from the teacher's message to a packed school bag",
+  howStep1: "Teacher sends a message",
+  howStep1Text: "Pick a category, class and deadline. Takes 30 seconds.",
+  howStep2: "Parents get notified",
+  howStep2Text: "The message arrives per child, with a clear deadline.",
+  howStep3: "Tick while packing the bag",
+  howStep3Text:
+    "A list at 8 pm, a reminder at 6:30 am. Tick items as your child packs.",
+  howStep4: "Teachers see the result",
+  howStep4Text: "26/32 parents have read. Who hasn't — the teacher knows.",
+  roleParent: "parents",
+  roleTeacher: "teachers",
+  roleBoth: "everyone",
+
+  // for whom
+  whoTitle: "Who it's for",
+  whoSub: "One platform, three kinds of users",
+  whoParentTitle: "Parents",
+  whoParentText: "Follow school messages for your children",
+  whoParent1: "All messages per child, sorted by deadline",
+  whoParent2: "Automatic reminders before deadlines",
+  whoParent3: "Digital consent forms, tick and done",
+  whoParent4: "Free, available in BM & English",
+  whoTeacherTitle: "Teachers",
+  whoTeacherText: "Send messages and track who has read",
+  whoTeacher1: "Send to one class or many classes",
+  whoTeacher2: "See who has read each message",
+  whoTeacher3: "Categories: homework, fees, activities, forms",
+  whoTeacher4: "Fewer phone calls, more focus on teaching",
+  whoAdminTitle: "School admin",
+  whoAdminText: "Manage teachers, classes and school announcements",
+  whoAdmin1: "Verify teacher accounts with official emails",
+  whoAdmin2: "Manage class and student lists",
+  whoAdmin3: "School-wide announcements",
+  whoAdmin4: "Parent reach reports",
+  whoLogin: "Log in",
+
+  // CTA + footer
+  ctaTitle: "Let's start this week.",
+  ctaText: "Sign up free and try it with your class today.",
+  footerRights: "© 2026 Pesan Cikgu · Hackathon prototype",
+  footerPrivacy: "Privacy (PDPA)",
+  footerContact: "Contact us",
+
+  // auth modal
+  authStepOf: (step: number, total: number) =>
+    `Step ${step} of ${total}`,
+  authRoleTitle: "I'm signing up as...",
+  authRoleParentText: "Follow school messages for your children",
+  authRoleTeacherText: "Send messages and track who has read",
+  authSignupParentTitle: "Parent sign-up",
+  authSignupTeacherTitle: "Teacher sign-up",
+  authLoginTitle: "Log in",
+  authLoginRoleTitle: "Log in as...",
+  authAdminLink: "School admin",
+  authDemoFill: "Fill demo data",
+  fullName: "Full name",
+  mobileNumber: "Mobile number",
+  email: "Email",
+  emailHintOtp: "The verification code will be sent to this email",
+  emailHintSchool: "Use your official school email so the admin can verify you",
+  childLinkCode: "Child link code",
+  addChild: "Add",
+  childCodeHint: "The code is in the school letter or from the class teacher",
+  pdpaConsent:
+    "I agree to my data being processed under the Personal Data Protection Act (PDPA) 2010.",
+  teacherRoleLabel: "Teacher role",
+  teacherClassLabel: "Classes",
+  schoolCode: "School code",
+  sendOtp: "Send verification code",
+  otpTitle: "Check your email",
+  otpText: (email: string) =>
+    `We've sent a 6-digit code to ${email}.`,
+  otpResendIn: (s: number) =>
+    `Resend in 0:${String(s).padStart(2, "0")}`,
+  otpResend: "Resend code",
+  otpResentToast: "A new code has been sent",
+  otpDemoFill: "Fill demo code",
+  otpVerify: "Verify & register",
+  otpVerifyLogin: "Verify & log in",
+  errorName: "Name must be longer than 2 characters.",
+  errorEmail: "Enter a valid email address.",
+  errorPhone: "Phone number must be at least 9 digits.",
+  errorChild: "Add at least one child link code.",
+  errorSchoolCode: "Code not found. Ask the class teacher for the code.",
+  errorConsent: "Please tick the PDPA consent box.",
+  errorDuplicate: (email: string) =>
+    `The email ${email} is already registered as a parent.`,
+  errorDuplicateTeacher: (email: string) =>
+    `The email ${email} is already registered as a teacher.`,
+  haveAccount: "Already have an account?",
+  noAccount: "No account yet?",
+  otpErrorWrong: "Wrong code. Try again.",
+  otpErrorExpired:
+    "The code has expired. Click 'Resend code' for a new one.",
+  otpErrorMaxAttempts:
+    "Too many attempts. Click 'Resend code' for a new one.",
+  successTitle: (name: string) => `Welcome, ${name}!`,
+  successText: "Your account has been registered.",
+  successParentBtn: "Enter the parent portal →",
+  successTeacherBtn: "Enter the teacher portal →",
+  loginNotFound: "Account not found",
+  loginNotFoundText: (role: string) =>
+    `No ${role} account with this email. Sign up first.`,
+  loginDemo: "Demo log in",
+  schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
+  childChip: (name: string, cls: string) => `${name} · ${cls}`,
+  teacherChip: (cls: string) => `Class teacher ${cls} · SK Taman Ceria`,
+
+  // portals (placeholders)
+  portalParent: "Parent portal: under construction",
+  portalTeacher: "Teacher portal: under construction",
+  portalAdmin: "Admin portal: under construction",
+  portalLoggedIn: "Logged in as",
+  backHome: "Back to home",
+};

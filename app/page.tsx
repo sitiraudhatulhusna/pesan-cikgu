@@ -1,5 +1,10 @@
-import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { LandingPage } from "@/components/landing/LandingPage";
 
 export default function Home() {
-  redirect("/login");
+  return (
+    <Suspense>
+      <LandingPage />
+    </Suspense>
+  );
 }
