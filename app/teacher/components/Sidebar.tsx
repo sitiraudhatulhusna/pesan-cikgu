@@ -61,11 +61,20 @@ export function Sidebar() {
       </Suspense>
 
       <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
-        <span className="text-xs font-black text-[#5B6475]">
-          Portal Cikgu · SK Taman Ceria
-        </span>
+        <Suspense fallback={<span className="text-xs font-black text-[#5B6475]">…</span>}>
+          <SidebarUserName />
+        </Suspense>
         <LogoutButton className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]" />
       </div>
     </aside>
+  );
+}
+
+async function SidebarUserName() {
+  const teacher = await getTeacher();
+  return (
+    <span className="text-xs font-black text-[#5B6475]">
+      {teacher.name} · {teacher.school}
+    </span>
   );
 }

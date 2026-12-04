@@ -29,6 +29,7 @@ export function ParentSidebar() {
     const { t } = useLanguage();
     const supabase = createClient();
     const [kids, setKids] = useState<SidebarChild[] | undefined>(undefined);
+    const [parentName, setParentName] = useState<string | null>(null);
 
     useEffect(() => {
         async function loadKids() {
@@ -39,6 +40,13 @@ export function ParentSidebar() {
                 setKids([]);
                 return;
             }
+            // Parent display name from their profile row.
+            const { data: profile } = await supabase
+                .from("profiles")
+                .select("full_name")
+                .eq("id", user.id)
+                .single();
+            setParentName(profile?.full_name ?? null);
             // Child ids of this parent (RLS limits to own children anyway).
             const { data: links } = await supabase
                 .from("parent_children")
@@ -146,7 +154,7 @@ export function ParentSidebar() {
             {/* Parent information + logout */}
             <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
                 <span className="text-xs font-black text-[#5B6475]">
-                    Portal Ibu Bapa · Pesan Cikgu
+                    {parentName ? `${parentName} · Portal Ibu Bapa` : "Portal Ibu Bapa"}
                 </span>
                 <LogoutButton
                     className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]"

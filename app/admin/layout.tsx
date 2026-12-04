@@ -34,7 +34,7 @@ function Logo() {
   );
 }
 
-function Brand() {
+function Brand({ name }: { name?: string }) {
   return (
     <span className="flex flex-col">
       <span
@@ -43,7 +43,7 @@ function Brand() {
       >
         Pesan Cikgu
       </span>
-      <span className="text-xs font-bold text-[#5B6475]">Admin · SK Taman Ceria</span>
+      <span className="text-xs font-bold text-[#5B6475]">Admin{name ? ` · ${name}` : ""}</span>
     </span>
   );
 }
@@ -107,7 +107,7 @@ export default function AdminLayout({
 }
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   return (
     <div
@@ -119,7 +119,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       <header className="flex flex-col gap-2 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-3 md:hidden">
         <div className="flex items-center gap-2.5">
           <Logo />
-          <Brand />
+          <Brand name={admin.full_name} />
         </div>
         <nav className="flex gap-1.5 overflow-x-auto">
           <AdminNav layout="top" />
@@ -133,11 +133,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden w-[248px] shrink-0 flex-col gap-1.5 border-r-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-6 md:flex">
         <div className="flex items-center gap-2.5 px-2 pb-4">
           <Logo />
-          <Brand />
+          <Brand name={admin.full_name} />
         </div>
         <AdminNav layout="side" />
         <div className="min-h-6 flex-1" />
-        <div className="px-2 pb-1 text-xs font-black text-[#5B6475]">MOD DEMO</div>
+        <div className="px-2 pb-1 text-xs font-black text-[#5B6475]">{admin.full_name}</div>
         <PortalLinks />
       </aside>
 
