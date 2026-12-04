@@ -69,3 +69,19 @@ export interface StudentRow {
   /** Reads this week, preformatted (e.g. "5/5"), or "–" when unregistered. */
   readsThisWeek: string;
 }
+
+/** Consent status for one child on a consent-bearing post. */
+export interface ConsentStatusRow {
+  childName: string;
+  response: "Saya benarkan" | "Tidak benarkan";
+  parentName: string;
+  signedAt: string;
+}
+
+export interface ConsentSummary {
+  formId: string;
+  approved: number;
+  denied: number;
+  pending: number;
+  rows: ConsentStatusRow[];
+}

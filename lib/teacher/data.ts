@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type {
+  ConsentStatusRow,
+  ConsentSummary,
   NeedsActionItem,
   StudentRow,
   TeacherPost,
@@ -88,27 +90,77 @@ export async function getMyPosts(): Promise<TeacherPost[]> {
     readCount.set(r.message_id, (readCount.get(r.message_id) ?? 0) + 1);
   }
 
-  return (msgs ?? []).map((m) => ({
-    id: m.id,
-    category:
-      m.category === "Homework"
-        ? "hw"
-        : m.category === "Event"
-          ? "evt"
-          : m.category === "Consent"
-            ? "con"
-            : m.category === "Payment"
-              ? "pay"
-              : "ann",
-    title: m.title,
-    dueLabel: m.deadline ?? "",
-    read: readCount.get(m.id) ?? 0,
-    done: 0,
-    total,
-    weekly: false,
-    priority:
-      m.priority === "urgent" ? "urgent" : m.priority === "high" ? "high" : "normal",
-  }));
+  // Consent responses for this teacher's consent posts.
+  const msgIds = (msgs ?? []).map((m) => m.id);
+  const { data: forms } = await supabase
+    .from("consent_forms")
+    .select("id, message_id")
+    .in(
+      "message_id",
+      msgIds.length ? msgIds : ["00000000-0000-0000-0000-000000000000"]
+    );
+
+  const formByMsg = new Map((forms ?? []).map((f) => [f.message_id as string, f.id]));
+  const { data: responses } = await supabase
+    .from("consent_responses")
+    .select("form_id, response, parent_name, signed_at, child_id, children(full_name)")
+    .in(
+      "form_id",
+      (forms ?? []).length ? (forms ?? []).map((f) => f.id) : ["00000000-0000-0000-0000-000000000000"]
+    );
+
+  const responsesByMsg = new Map<string, ConsentStatusRow[]>();
+  for (const r of responses ?? []) {
+    const msgId =
+      [...formByMsg.entries()].find(([, formId]) => formId === r.form_id)?.[0];
+    if (!msgId) continue;
+    const kids2 = r.children as unknown as { full_name?: string }[] | { full_name?: string } | null;
+    const childName = Array.isArray(kids2) ? kids2[0]?.full_name : kids2?.full_name;
+    const list = responsesByMsg.get(msgId) ?? [];
+    list.push({
+      childName: childName ?? "—",
+      response: r.response as "Saya benarkan" | "Tidak benarkan",
+      parentName: r.parent_name,
+      signedAt: r.signed_at,
+    });
+    responsesByMsg.set(msgId, list);
+  }
+
+  return (msgs ?? []).map((m) => {
+    const rows = responsesByMsg.get(m.id) ?? [];
+    const consentSummary: ConsentSummary | undefined = formByMsg.has(m.id)
+      ? {
+          formId: formByMsg.get(m.id)!,
+          approved: rows.filter((r) => r.response === "Saya benarkan").length,
+          denied: rows.filter((r) => r.response === "Tidak benarkan").length,
+          pending: Math.max(0, total - rows.length),
+          rows,
+        }
+      : undefined;
+
+    return {
+      id: m.id,
+      category:
+        m.category === "Homework"
+          ? "hw"
+          : m.category === "Event"
+            ? "evt"
+            : m.category === "Consent"
+              ? "con"
+              : m.category === "Payment"
+                ? "pay"
+                : "ann",
+      title: m.title,
+      dueLabel: m.deadline ?? "",
+      read: readCount.get(m.id) ?? 0,
+      done: consentSummary?.approved ?? 0,
+      total,
+      weekly: false,
+      priority:
+        m.priority === "urgent" ? "urgent" : m.priority === "high" ? "high" : "normal",
+      consentSummary,
+    };
+  });
 }
 
 export async function getNeedsAction(): Promise<NeedsActionItem[]> {
@@ -138,8 +190,13 @@ export async function getWeeklySummary(): Promise<WeeklySummary> {
     .eq("sender_id", user?.id ?? "")
     .gte("created_at", weekAgo);
 
+  // Real consent figures: responses received vs children in the teacher's classes.
+  const forms = await getMyConsentForms();
+  const responses = await getConsentResponses(forms.map((f) => f.form_id));
+  const answered = new Set(responses.map((r) => `${r.form_id}:${r.child_name}`)).size;
+
   return {
-    formsSigned: "—",
+    formsSigned: forms.length ? `${answered}/${forms.length} borang` : "—",
     bagReady: "—",
     remindersSent: String(reminderCount ?? 0),
   };
