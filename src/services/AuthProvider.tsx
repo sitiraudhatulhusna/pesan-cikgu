@@ -56,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async session load; setState happens in a promise callback
     load();
     const { data: sub } = supabase.auth.onAuthStateChange(() => {
       load();

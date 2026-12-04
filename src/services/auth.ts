@@ -1,6 +1,6 @@
 "use client";
 
-import type { Session, SessionChild } from "./session";
+import type { Session } from "./session";
 
 /**
  * Supabase Auth (email OTP) wrapper.
@@ -9,7 +9,7 @@ import type { Session, SessionChild } from "./session";
  * Replaces the old localStorage mock entirely.
  */
 
-export type { Role, Session, SessionChild } from "./session";
+export type { Role, Session } from "./session";
 
 /** Sends a 6-digit login/signup code to the email (Supabase email OTP). */
 export async function sendOtp(email: string): Promise<void> {
