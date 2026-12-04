@@ -274,6 +274,16 @@ const translations = {
 
 type TranslationKey = keyof typeof translations.ms;
 
+// Landing/auth dictionary (moved from src/i18n — same shape, keyed access).
+import { bm as landingBm, type Dict as LandingDict } from "./landing-bm";
+import { en as landingEn } from "./landing-en";
+
+const landingDicts: Record<Language, LandingDict> = {
+  ms: landingBm,
+  en: landingEn,
+};
+type LandingKey = keyof LandingDict;
+
 type LanguageContextType = {
   language: Language;
   setLanguage: (language: Language) => void;
@@ -338,4 +348,35 @@ export function useLanguage() {
   }
 
   return context;
+}
+
+/**
+ * Landing/auth API: `const { t, lang, toggle } = useLang()` with `t.heroTitle`
+ * (dict access). Back-compat alias for the old src/i18n provider.
+ */
+const LandingContext = createContext<{
+  lang: Language;
+  t: LandingDict;
+  setLang: (l: Language) => void;
+  toggle: () => void;
+}>({
+  lang: "ms",
+  t: landingDicts.ms,
+  setLang: () => {},
+  toggle: () => {},
+});
+
+export function LandingLanguageBridge({ children }: { children: ReactNode }) {
+  const { language, setLanguage } = useLanguage();
+  const value = {
+    lang: language,
+    t: landingDicts[language],
+    setLang: setLanguage,
+    toggle: () => setLanguage(language === "ms" ? "en" : "ms"),
+  };
+  return <LandingContext.Provider value={value}>{children}</LandingContext.Provider>;
+}
+
+export function useLang() {
+  return useContext(LandingContext);
 }

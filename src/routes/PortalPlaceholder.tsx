@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useLang } from "@/i18n/LanguageProvider";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
 import type { Role } from "@/services/auth";
 

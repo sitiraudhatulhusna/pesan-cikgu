@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useLang } from "@/i18n/LanguageProvider";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
 import { sendOtp, verifyOtp, type Role, type Session } from "@/services/auth";
 import {
@@ -193,11 +193,11 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setLang(lang === "bm" ? "en" : "bm")}
+            onClick={() => setLang(lang === "ms" ? "en" : "ms")}
             className="rounded-pill border-2 border-current/30 px-3 py-1 text-sm font-extrabold"
             aria-label={t.language}
           >
-            {lang === "bm" ? "BM / EN" : "EN / BM"}
+            {lang === "ms" ? "BM / EN" : "EN / BM"}
           </button>
           <button
             onClick={onClose}

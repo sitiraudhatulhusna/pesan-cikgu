@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useLang } from "@/i18n/LanguageProvider";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
 import type { AuthMode } from "@/components/auth/AuthModal";
 
@@ -29,7 +29,7 @@ export function LangToggle({ dark = false }: { dark?: boolean }) {
         dark ? "border-white/40 text-white" : "border-line text-ink"
       } hover:bg-white/10`}
     >
-      {lang === "bm" ? "BM" : "EN"}
+      {lang === "ms" ? "BM" : "EN"}
     </button>
   );
 }

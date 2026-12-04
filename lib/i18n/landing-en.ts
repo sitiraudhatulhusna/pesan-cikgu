@@ -1,4 +1,4 @@
-import type { Dict } from "./bm";
+import type { Dict } from "./landing-bm";
 
 export const en: Dict = {
   // header / common

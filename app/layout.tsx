@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Baloo_2, Nunito } from "next/font/google";
 import "./globals.css";
 
-import { LanguageProvider } from "../lib/i18n/LanguageProvider";
+import { LanguageProvider, LandingLanguageBridge } from "../lib/i18n/LanguageProvider";
 import { AuthProvider } from "@/services/AuthProvider";
 
 const baloo = Baloo_2({
@@ -32,7 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 >
   <body className="min-h-full flex flex-col">
     <LanguageProvider>
+      <LandingLanguageBridge>
       <AuthProvider>{children}</AuthProvider>
+      </LandingLanguageBridge>
     </LanguageProvider>
   </body>
 </html>
