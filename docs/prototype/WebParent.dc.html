@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Pesan Cikgu – Portal ibu bapa</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&amp;family=Nunito:wght@600;700;800;900&amp;family=Caveat:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+button,input{font-family:inherit}
+button,a{cursor:pointer;transition:transform .15s ease,background-color .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease,opacity .25s}
+button:active{transform:scale(.97)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #9DBBFF;outline-offset:2px}
+h1,h2,h3{font-family:'Baloo 2','Nunito',sans-serif;letter-spacing:0}
+.pc-in{animation:pcIn .36s cubic-bezier(.2,.8,.2,1) both}
+.pc-pop{animation:pcPop .45s cubic-bezier(.2,.9,.25,1.3) both}
+.pc-drawer{animation:pcDrawer .42s cubic-bezier(.2,.8,.2,1) both}
+.pc-float{animation:pcFloat 3.4s ease-in-out infinite}
+.pc-bar{transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.pc-card{transition:transform .2s ease,box-shadow .2s ease}.pc-card:hover{transform:translateY(-3px);box-shadow:0 8px 0 #EEF0F5}
+.pc-conf{position:absolute;top:-24px;animation:pcFall 2.2s cubic-bezier(.3,.6,.4,1) both}
+@keyframes pcIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pcPop{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
+@keyframes pcDrawer{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+@keyframes pcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pcFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(1000px) rotate(760deg)}}
+</style>
+</helmet>
+<div style="min-height:900px;background:#FFFFFF;font-family:'Nunito',system-ui,sans-serif;color:#1F2937;display:flex;flex-wrap:wrap;position:relative">
+
+<aside style="flex:1 1 230px;max-width:260px;min-width:220px;box-sizing:border-box;padding:22px 14px;border-right:2px solid #F1F2F6;display:flex;flex-direction:column;gap:6px;background:#FBFCFE">
+<a href="WebHome.dc.html" style="display:flex;align-items:center;gap:10px;padding:0 8px 18px;text-decoration:none;color:#1F2937"><span style="width:40px;height:40px;border-radius:13px;background:#2F62EE;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path><path d="M9 11h6M9 14h4"></path></svg></span><span style="display:flex;flex-direction:column"><span style="font-family:'Baloo 2',sans-serif;font-size:21px;font-weight:800;line-height:1.1">Pesan Cikgu</span><span style="font-size:12px;font-weight:800;color:#5B6475">Portal ibu bapa</span></span></a>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<button onClick="{{n.pick}}" aria-pressed="{{n.on}}" style="display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border:none;border-radius:16px;font-size:15px;font-weight:900;text-align:left;{{n.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg><span style="flex:1">{{n.label}}</span><sc-if value="{{n.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="min-width:22px;height:22px;border-radius:99px;background:#FF5A3C;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center">{{n.badge}}</span></sc-if></button>
+</sc-for>
+<div style="margin:18px 8px 6px;font-size:12px;font-weight:900;color:#5B6475">ANAK SAYA</div>
+<sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+<button onClick="{{k.pick}}" aria-pressed="{{k.sel}}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;text-align:left;{{k.side}}"><span style="width:36px;height:36px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none;{{k.av}}">{{k.ini}}</span><span style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:900">{{k.full}}</span><span style="font-size:12px;font-weight:700;color:#5B6475">{{k.cls}} · {{k.cca}}</span></span></button>
+</sc-for>
+<div style="flex:1;min-height:20px"></div>
+<div style="font-size:12px;font-weight:900;color:#5B6475;padding:0 8px 4px">MOD DEMO</div>
+<a href="WebTeacher.dc.html" style="display:flex;align-items:center;height:40px;padding:0 14px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:800;color:#6D28D9;background:#F1EBFF">Portal cikgu ›</a>
+<a href="WebHome.dc.html" style="display:flex;align-items:center;height:40px;padding:0 14px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:800;color:#1D4ED8;background:#EAF2FF">Log keluar ›</a>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:24px 28px 40px">
+<div style="max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:20px">
+
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+<div><div style="font-size:14px;font-weight:800;color:#5B6475">Isnin, 30 November 2026</div><h1 style="margin:0;font-size:32px;font-weight:800;line-height:1.1">{{pageTitle}}</h1></div>
+<div style="display:flex;gap:10px;align-items:center">
+<label style="display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:14px;background:#F3F5F9;color:#5B6475;width:240px;max-width:100%"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input aria-label="Cari pesanan" value="{{query}}" onChange="{{onQueryTop}}" placeholder="Cari pesanan…" style="flex:1;min-width:0;border:none;background:transparent;font-size:15px;font-weight:700;color:#1F2937;outline:none"></label>
+<button aria-label="Notifikasi" onClick="{{bell}}" style="width:46px;height:46px;border-radius:14px;border:2px solid #ECEEF3;background:#fff;position:relative;display:flex;align-items:center;justify-content:center;color:#1F2937"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position:absolute;top:8px;right:9px;width:9px;height:9px;border-radius:99px;background:#FF5A3C;border:2px solid #fff"></span></button>
+<span style="display:flex;align-items:center;gap:8px;height:46px;padding:0 12px 0 6px;border-radius:14px;border:2px solid #ECEEF3;font-size:14px;font-weight:900"><span style="width:34px;height:34px;border-radius:99px;background:#BFE9D4;color:#065F46;display:flex;align-items:center;justify-content:center;font-size:13px">AY</span>Puan Aminah</span>
+</div>
+</div>
+
+<sc-if value="{{vHome}}" hint-placeholder-val="{{ true }}">
+<div class="pc-in" style="display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-wrap:wrap;gap:18px">
+<div style="flex:2 1 460px;position:relative;background:#2F62EE;border-radius:32px;padding:26px 28px;color:#fff;overflow:hidden;display:flex;flex-direction:column;gap:16px">
+<span style="position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:99px;background:#FFD43B"></span>
+<span style="position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:99px;box-shadow:0 0 0 20px rgba(255,212,59,.22)"></span>
+<span style="position:absolute;left:-40px;bottom:-70px;width:180px;height:180px;border-radius:99px;background:rgba(255,255,255,.08)"></span>
+<span style="position:absolute;left:58%;top:30px;width:14px;height:14px;border-radius:4px;background:#FF8FAB;transform:rotate(20deg)"></span>
+<div style="display:flex;gap:10px;flex-wrap:wrap;position:relative">
+<sc-for list="{{kids}}" as="k" hint-placeholder-count="2"><button onClick="{{k.pick}}" aria-pressed="{{k.sel}}" style="display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:99px;{{k.hero}}"><span style="width:36px;height:36px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;border:3px solid #fff;{{k.av}}">{{k.ini}}</span><span style="font-size:15px;font-weight:900">{{k.name}} · {{k.cls}}</span></button></sc-for>
+</div>
+<h2 style="margin:0;font-size:36px;font-weight:800;line-height:1.08;max-width:520px;position:relative">{{summary}}</h2>
+<div style="display:flex;gap:12px;flex-wrap:wrap;position:relative">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="3"><div style="background:rgba(255,255,255,.16);border-radius:18px;padding:12px 16px;min-width:120px"><div style="font-family:'Baloo 2',sans-serif;font-size:28px;font-weight:800;line-height:1">{{s.v}}</div><div style="font-size:13px;font-weight:800;color:#E3EBFF;margin-top:4px">{{s.l}}</div></div></sc-for>
+</div>
+</div>
+<div style="flex:1 1 300px;position:relative;background:#FFC83D;border-radius:32px;padding:22px;color:#3B2A00;overflow:hidden;display:flex;flex-direction:column;gap:10px">
+<div class="pc-float" aria-hidden="true" style="position:absolute;right:18px;top:14px;width:70px;height:86px"><span style="position:absolute;left:18px;top:0;width:34px;height:22px;border:6px solid #C2410C;border-bottom:none;border-radius:20px 20px 0 0;box-sizing:border-box"></span><span style="position:absolute;left:0;top:14px;width:70px;height:72px;border-radius:24px 24px 16px 16px;background:#FF6B4A"></span><span style="position:absolute;left:12px;top:46px;width:46px;height:32px;border-radius:10px;background:#FF8A6B;border:3px solid #E4572E;box-sizing:border-box"></span></div>
+<div style="font-size:13px;font-weight:900;color:#6B4E00">SELASA, 1 DIS · INGATAN 8:00 MLM</div>
+<h2 style="margin:0;font-size:26px;font-weight:800;line-height:1.05;max-width:190px">Beg {{kid.name}} untuk esok</h2>
+<span style="height:10px;border-radius:99px;background:rgba(59,42,0,.15);overflow:hidden;display:block"><span class="pc-bar" style="display:block;height:100%;border-radius:99px;background:#3B2A00;width:{{bagPct}}"></span></span>
+<div style="display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{bagList}}" as="it" hint-placeholder-count="5"><button onClick="{{it.toggle}}" aria-pressed="{{it.on}}" style="display:flex;align-items:center;gap:10px;border:none;border-radius:12px;padding:7px 10px;text-align:left;font-size:14px;font-weight:900;{{it.miniRow}}"><span style="width:22px;height:22px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;{{it.box}}"><sc-if value="{{it.on}}" hint-placeholder-val="{{ false }}"><svg class="pc-pop" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if></span><span style="text-decoration:{{it.deco}}">{{it.n}}</span></button></sc-for>
+</div>
+</div>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="6"><button onClick="{{f.pick}}" aria-pressed="{{f.sel}}" style="height:40px;padding:0 16px;border-radius:99px;font-size:14px;font-weight:900;{{f.style}}">{{f.label}}</button></sc-for>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div style="flex:1 1 280px;min-width:0;background:#F7F8FA;border-radius:26px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:8px;padding:4px 6px"><span style="width:12px;height:12px;border-radius:99px;background:{{sec.dot}}"></span><h3 style="margin:0;font-size:20px;font-weight:800">{{sec.label}}</h3><span style="font-size:13px;font-weight:900;color:#475066;background:#fff;border-radius:99px;padding:1px 9px">{{sec.count}}</span></div>
+<sc-if value="{{sec.empty}}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;font-weight:700;color:#5B6475;padding:14px;border-radius:16px;background:#fff">Tiada apa-apa di sini. Bagus!</div></sc-if>
+<sc-for list="{{sec.items}}" as="p" hint-placeholder-count="2">
+<button onClick="{{p.open}}" class="pc-card" style="text-align:left;width:100%;border:2px solid #ECEEF3;background:#fff;border-radius:20px;padding:14px;display:flex;gap:12px;align-items:flex-start;opacity:{{p.op}}">
+<span style="width:44px;height:44px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;{{p.iconBox}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg></span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<span style="display:flex;gap:6px;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;{{p.tagStyle}}">{{p.catName}}</span><sc-if value="{{p.pri}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;background:#FFE4DE;color:#B42318">Penting</span></sc-if></span>
+<span style="font-size:15px;font-weight:900;line-height:1.3;color:#1F2937">{{p.t}}</span>
+<span style="font-size:13px;font-weight:700;color:#5B6475">{{p.due}}</span>
+<sc-if value="{{p.isDone}}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;display:flex;align-items:center;gap:4px;font-size:12px;font-weight:900;color:#047857;background:#E2F7EA;border-radius:99px;padding:3px 10px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{p.doneLabel}}</span></sc-if>
+<sc-if value="{{p.todo}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;font-weight:900;color:#1D4ED8">{{p.actLabel}} ›</span></sc-if>
+</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vCal}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<div style="flex:2 1 520px;min-width:0;border:2px solid #ECEEF3;border-radius:28px;padding:18px">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:0 4px 12px"><h2 style="margin:0;font-size:26px;font-weight:800">Disember 2026</h2><div style="display:flex;gap:8px"><button onClick="{{addGoogle}}" style="height:40px;padding:0 14px;border-radius:12px;border:2px solid #ECEEF3;background:#fff;font-size:14px;font-weight:900;color:#1F2937">+ Google Calendar</button><button onClick="{{addApple}}" style="height:40px;padding:0 14px;border-radius:12px;border:2px solid #ECEEF3;background:#fff;font-size:14px;font-weight:900;color:#1F2937">+ Apple Calendar</button></div></div>
+<div style="display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));gap:6px;font-size:13px;font-weight:900;color:#5B6475;text-align:center;padding-bottom:6px"><span>Isnin</span><span>Selasa</span><span>Rabu</span><span>Khamis</span><span>Jumaat</span><span>Sabtu</span><span>Ahad</span></div>
+<div style="display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));gap:6px">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+<button onClick="{{c.pick}}" aria-label="{{c.aria}}" style="min-height:92px;border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;{{c.style}}"><span style="font-size:15px;font-weight:900">{{c.d}}</span><sc-for list="{{c.ev}}" as="e" hint-placeholder-count="1"><span style="width:100%;box-sizing:border-box;font-size:11px;font-weight:800;padding:2px 6px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;{{e.chip}}">{{e.short}}</span></sc-for></button>
+</sc-for>
+</div>
+</div>
+<div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:24px;font-weight:800">{{dayLabel}}</h2>
+<sc-if value="{{dayEmpty}}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;font-weight:700;color:#5B6475;padding:16px;border-radius:18px;background:#F7F8FA">Tiada acara pada hari ini.</div></sc-if>
+<sc-for list="{{dayEvents}}" as="e" hint-placeholder-count="2"><div class="pc-in" style="display:flex;gap:12px;border:2px solid #ECEEF3;border-radius:18px;padding:12px 14px"><span style="width:6px;border-radius:99px;background:{{e.bar}}"></span><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:900">{{e.t}}</span><span style="font-size:13px;font-weight:700;color:#5B6475">{{e.kidName}} · {{e.catName}} · {{e.when}}</span></span></div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vBag}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<sc-for list="{{bags}}" as="b" hint-placeholder-count="2">
+<div style="flex:1 1 380px;min-width:0;border:2px solid #ECEEF3;border-radius:30px;overflow:hidden">
+<div style="position:relative;padding:22px 24px;overflow:hidden;{{b.head}}"><span style="position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:99px;background:rgba(255,255,255,.3)"></span><div style="display:flex;align-items:center;gap:12px;position:relative"><span style="width:48px;height:48px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;border:3px solid #fff;{{b.av}}">{{b.ini}}</span><span><h2 style="margin:0;font-size:26px;font-weight:800;line-height:1.05">Beg {{b.name}}</h2><span style="font-size:14px;font-weight:800">{{b.cls}} · Selasa, 1 Disember</span></span></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:14px;position:relative"><span style="flex:1;height:12px;border-radius:99px;background:rgba(0,0,0,.12);overflow:hidden;display:block"><span class="pc-bar" style="display:block;height:100%;border-radius:99px;background:#1F2937;width:{{b.pct}}"></span></span><span style="font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:800">{{b.count}}</span></div></div>
+<div style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{b.items}}" as="it" hint-placeholder-count="5"><button onClick="{{it.toggle}}" aria-pressed="{{it.on}}" style="display:flex;align-items:center;gap:14px;min-height:58px;padding:10px 14px;border-radius:16px;text-align:left;{{it.row}}"><span style="width:28px;height:28px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;{{it.box}}"><sc-if value="{{it.on}}" hint-placeholder-val="{{ false }}"><svg class="pc-pop" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if></span><span style="display:flex;flex-direction:column"><span style="font-size:16px;font-weight:900;text-decoration:{{it.deco}}">{{it.n}}</span><span style="font-size:12px;font-weight:700;color:#5B6475">Dari: {{it.s}}</span></span></button></sc-for>
+<sc-if value="{{b.all}}" hint-placeholder-val="{{ false }}"><div class="pc-pop" style="border-radius:16px;background:#E2F7EA;color:#065F46;padding:12px 14px;font-size:14px;font-weight:900">Beg {{b.name}} dah siap! {{b.teacher}} nampak tanda siap anda.</div></sc-if>
+<sc-if value="{{b.notAll}}" hint-placeholder-val="{{ true }}"><div style="border-radius:16px;background:#F3F5F9;color:#475066;padding:12px 14px;font-size:14px;font-weight:800">Belum siap? Ingatan lagi pukul 6:30 pagi.</div></sc-if>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{vSearch}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="display:flex;flex-direction:column;gap:16px">
+<label style="display:flex;align-items:center;gap:12px;height:58px;padding:0 18px;border-radius:18px;background:#F3F5F9;color:#5B6475;max-width:640px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input aria-label="Cari pesanan" value="{{query}}" onChange="{{onQuery}}" placeholder="Cth: lawatan, yuran, cuti" style="flex:1;min-width:0;border:none;background:transparent;font-size:17px;font-weight:700;color:#1F2937;outline:none"></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{sugg}}" as="s" hint-placeholder-count="4"><button onClick="{{s.pick}}" style="height:38px;padding:0 14px;border-radius:99px;border:2px solid #ECEEF3;background:#fff;font-size:14px;font-weight:900;color:#1F2937">{{s.s}}</button></sc-for></div>
+<div style="font-size:15px;font-weight:900;color:#5B6475">{{resultLabel}}</div>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}"><div style="font-size:15px;font-weight:700;color:#5B6475;padding:16px;border-radius:16px;background:#F7F8FA;max-width:640px">Tiada pesanan sepadan. Cuba perkataan lain.</div></sc-if>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<sc-for list="{{results}}" as="p" hint-placeholder-count="3"><button onClick="{{p.open}}" class="pc-card pc-in" style="flex:1 1 300px;max-width:540px;text-align:left;border:2px solid #ECEEF3;background:#fff;border-radius:20px;padding:14px;display:flex;gap:12px;align-items:flex-start"><span style="width:44px;height:44px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;{{p.iconBox}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg></span><span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:900;color:#5B6475">{{p.catName}} · {{p.kidName}}</span><span style="font-size:15px;font-weight:900;color:#1F2937">{{p.t}}</span><span style="font-size:13px;font-weight:700;color:#5B6475">{{p.from}} · {{p.posted}}</span></span></button></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vSet}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<div style="flex:1 1 380px;border:2px solid #ECEEF3;border-radius:26px;overflow:hidden">
+<sc-for list="{{toggles}}" as="tg" hint-placeholder-count="4"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:2px solid #F3F5F9"><span style="display:flex;flex-direction:column"><span style="font-size:16px;font-weight:900">{{tg.t}}</span><span style="font-size:13px;font-weight:700;color:#5B6475">{{tg.d}}</span></span><button onClick="{{tg.flip}}" aria-pressed="{{tg.on}}" aria-label="{{tg.t}}" style="width:54px;height:32px;border-radius:99px;border:none;padding:3px;display:flex;flex:none;{{tg.track}}"><span style="width:26px;height:26px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s ease;transform:{{tg.knob}}"></span></button></div></sc-for>
+</div>
+<div style="flex:1 1 300px;border:2px solid #ECEEF3;border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font-size:20px;font-weight:800">Bahasa</h3><div style="display:flex;gap:8px"><button style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #1F2937;background:#1F2937;color:#fff;font-size:14px;font-weight:900">Bahasa Melayu</button><button onClick="{{langNote}}" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #ECEEF3;background:#fff;color:#1F2937;font-size:14px;font-weight:900">English</button></div></div>
+</div>
+</sc-if>
+</div>
+</main>
+
+<sc-if value="{{drawer}}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;inset:0;z-index:40;background:rgba(17,24,39,.4);display:flex;justify-content:flex-end">
+<button onClick="{{close}}" aria-label="Tutup" style="flex:1;border:none;background:transparent;cursor:default"></button>
+<div class="pc-drawer" role="dialog" aria-modal="true" aria-label="{{d.t}}" style="width:520px;max-width:100%;height:100%;background:#fff;display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(17,24,39,.15)">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:2px solid #F3F5F9"><span style="font-size:15px;font-weight:900;color:#475066">{{d.kidLabel}}</span><button onClick="{{close}}" aria-label="Tutup" style="width:42px;height:42px;border:none;border-radius:14px;background:#F3F5F9;color:#1F2937;font-size:22px;font-weight:900">×</button></div>
+
+<sc-if value="{{showPost}}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="position:relative;border-radius:26px;padding:20px;overflow:hidden;display:flex;flex-direction:column;gap:12px;{{d.heroStyle}}"><span style="position:absolute;right:-26px;top:-26px;width:120px;height:120px;border-radius:99px;background:rgba(255,255,255,.5)"></span><span class="pc-pop" style="width:56px;height:56px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;color:{{d.fg}}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{d.icon}}"></path></svg></span><span style="display:flex;gap:6px;position:relative"><span style="font-size:13px;font-weight:900;padding:4px 12px;border-radius:99px;background:#fff;color:{{d.fg}}">{{d.catName}}</span><sc-if value="{{d.pri}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:900;padding:4px 12px;border-radius:99px;background:#FFE4DE;color:#B42318">Penting</span></sc-if></span><h2 style="margin:0;font-size:28px;font-weight:800;line-height:1.12;position:relative">{{d.t}}</h2></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:42px;height:42px;border-radius:99px;background:#EAF2FF;color:#1D4ED8;font-weight:900;display:flex;align-items:center;justify-content:center">{{d.ini}}</span><span style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:900">{{d.from}}</span><span style="font-size:13px;font-weight:700;color:#5B6475">{{d.sub}} · {{d.posted}}</span></span></div>
+<div style="display:flex;gap:12px;align-items:center;background:#FFF7DB;border-radius:18px;padding:14px 16px;color:#3B2A00"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="display:flex;flex-direction:column"><span style="font-size:12px;font-weight:900;color:#6B4E00">TARIKH AKHIR</span><span style="font-size:16px;font-weight:900">{{d.due}}</span></span></div>
+<p style="margin:0;font-size:16px;line-height:1.6;font-weight:600;color:#374151">{{d.body}}</p>
+<sc-if value="{{d.hasBring}}" hint-placeholder-val="{{ false }}"><div style="border:2px solid #ECEEF3;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:15px;font-weight:900">Barang untuk dibawa</span><sc-for list="{{d.bringList}}" as="b" hint-placeholder-count="2"><span style="font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center"><span style="width:8px;height:8px;border-radius:99px;background:#FFC83D"></span>{{b.n}}</span></sc-for><span style="font-size:13px;font-weight:900;color:#047857">Sudah dimasukkan ke senarai Beg sekolah</span></div></sc-if>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:15px;font-weight:900">Ingatkan saya</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{rems}}" as="r" hint-placeholder-count="3"><button onClick="{{r.toggle}}" aria-pressed="{{r.on}}" style="height:38px;padding:0 14px;border-radius:99px;font-size:14px;font-weight:900;{{r.style}}">{{r.label}}</button></sc-for></div></div>
+<div style="display:flex;gap:10px"><button onClick="{{addGoogle}}" style="flex:1;height:46px;border-radius:14px;border:2px solid #ECEEF3;background:#fff;font-size:14px;font-weight:900;color:#1F2937">+ Google Calendar</button><button onClick="{{addApple}}" style="flex:1;height:46px;border-radius:14px;border:2px solid #ECEEF3;background:#fff;font-size:14px;font-weight:900;color:#1F2937">+ Apple Calendar</button></div>
+</div>
+<div style="padding:14px 24px 22px;border-top:2px solid #F3F5F9">
+<sc-if value="{{d.todo}}" hint-placeholder-val="{{ true }}"><button onClick="{{d.cta}}" style="width:100%;height:56px;border:none;border-radius:18px;background:#2563EB;color:#fff;font-size:17px;font-weight:900;box-shadow:0 6px 0 #1A47B0">{{d.ctaLabel}}</button></sc-if>
+<sc-if value="{{d.isDone}}" hint-placeholder-val="{{ false }}"><div class="pc-pop" style="height:56px;border-radius:18px;background:#E2F7EA;color:#047857;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{d.doneLabel}} · guru dimaklumkan</div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{showForm}}" hint-placeholder-val="{{ false }}">
+<div class="pc-in" style="flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-size:28px;font-weight:800;line-height:1.12">Borang kebenaran: Lawatan ke Zoo Negara</h2>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px">
+<div style="background:#F7F8FA;border-radius:14px;padding:10px 12px"><div style="font-size:12px;font-weight:900;color:#5B6475">Murid</div><div style="font-size:15px;font-weight:900">Abu Bakar, 1 Arif</div></div>
+<div style="background:#F7F8FA;border-radius:14px;padding:10px 12px"><div style="font-size:12px;font-weight:900;color:#5B6475">Tarikh lawatan</div><div style="font-size:15px;font-weight:900">Rabu, 9 Dis</div></div>
+<div style="background:#F7F8FA;border-radius:14px;padding:10px 12px"><div style="font-size:12px;font-weight:900;color:#5B6475">Masa</div><div style="font-size:15px;font-weight:900">8:00 pg – 1:00 ptg</div></div>
+<div style="background:#F7F8FA;border-radius:14px;padding:10px 12px"><div style="font-size:12px;font-weight:900;color:#5B6475">Kos</div><div style="font-size:15px;font-weight:900">RM15</div></div>
+</div>
+<div style="display:flex;gap:10px"><button onClick="{{pickYes}}" aria-pressed="{{choiceYes}}" style="flex:1;height:52px;border-radius:16px;font-size:15px;font-weight:900;{{yesStyle}}">Saya benarkan</button><button onClick="{{pickNo}}" aria-pressed="{{choiceNo}}" style="flex:1;height:52px;border-radius:16px;font-size:15px;font-weight:900;{{noStyle}}">Tidak benarkan</button></div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900">Nama penuh ibu / bapa / penjaga<input value="{{sigName}}" onChange="{{onSig}}" placeholder="Cth: Aminah binti Yusof" style="height:52px;border-radius:14px;border:2px solid #E2E5EC;padding:0 14px;font-size:16px;font-weight:700;color:#1F2937;outline:none"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:900">No. telefon kecemasan<input value="{{phone}}" onChange="{{onPhone}}" inputmode="tel" placeholder="012-345 6789" style="height:52px;border-radius:14px;border:2px solid #E2E5EC;padding:0 14px;font-size:16px;font-weight:700;color:#1F2937;outline:none"></label>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:15px;font-weight:900">Tandatangan</span><button onClick="{{sign}}" aria-label="Tandatangan" style="height:96px;border-radius:16px;border:2px dashed #B9C0CE;background:#FBFCFE;display:flex;align-items:center;justify-content:center;color:#5B6475;font-size:15px;font-weight:900"><sc-if value="{{signed}}" hint-placeholder-val="{{ false }}"><span class="pc-pop" style="font-family:'Caveat',cursive;font-size:40px;color:#1D3A8A">{{sigName}}</span></sc-if><sc-if value="{{notSigned}}" hint-placeholder-val="{{ true }}"><span>Klik untuk tandatangan</span></sc-if></button></div>
+<label style="display:flex;gap:12px;align-items:flex-start;font-size:14px;font-weight:700;color:#374151;line-height:1.45"><input type="checkbox" checked="{{agree}}" onChange="{{toggleAgree}}" style="width:22px;height:22px;margin:0;accent-color:#2563EB;flex:none"><span>Saya mengesahkan maklumat di atas adalah benar dan bersetuju dengan syarat lawatan.</span></label>
+</div>
+<div style="padding:14px 24px 22px;border-top:2px solid #F3F5F9;display:flex;gap:10px"><button onClick="{{formBack}}" style="height:56px;padding:0 20px;border:none;border-radius:18px;background:#F3F5F9;color:#1F2937;font-size:16px;font-weight:900">Kembali</button><button onClick="{{submit}}" disabled="{{cantSubmit}}" style="flex:1;height:56px;border:none;border-radius:18px;font-size:17px;font-weight:900;{{submitStyle}}">Hantar borang</button></div>
+</sc-if>
+
+<sc-if value="{{showSent}}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center">
+<span class="pc-pop" style="width:100px;height:100px;border-radius:99px;background:#10A36B;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 16px #E2F7EA"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<h2 class="pc-in" style="margin:12px 0 0;font-size:30px;font-weight:800">Borang dihantar!</h2>
+<p class="pc-in" style="margin:0;font-size:16px;font-weight:700;color:#5B6475;line-height:1.5;max-width:360px">Cikgu Nurul Huda sudah menerima borang kebenaran Abu. Tiada lagi slip kertas hilang dalam beg.</p>
+<button onClick="{{close}}" style="margin-top:8px;height:54px;padding:0 28px;border:none;border-radius:18px;background:#2563EB;color:#fff;font-size:16px;font-weight:900">Tutup</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}"><div role="status" class="pc-in" style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:70;background:#1F2937;color:#fff;border-radius:16px;padding:14px 18px;font-size:14px;font-weight:800;box-shadow:0 10px 24px rgba(17,24,39,.25)">{{toast}}</div></sc-if>
+<sc-if value="{{confetti}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden"><sc-for list="{{pieces}}" as="c" hint-placeholder-count="40"><span class="pc-conf" style="{{c.style}}"></span></sc-for></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = {view:'home',child:0,filter:'all',status:{a1:1,a2:1,a3:1},bag:{'0-3':1,'1-3':1},query:'',day:'12-02',postId:null,mode:null,choice:'yes',sigName:'',phone:'',agree:false,signed:false,rem:{r3:1,r1:1,r8:0},tg:{push:1,email:0,bag:1,digest:1},toast:null,confetti:0};
+  componentWillUnmount(){clearTimeout(this._c);clearTimeout(this._p);}
+  say(m){clearTimeout(this._c);this.setState({toast:m});this._c=setTimeout(()=>this.setState({toast:null}),2600);}
+  party(){clearTimeout(this._p);this.setState({confetti:Date.now()});this._p=setTimeout(()=>this.setState({confetti:0}),2700);}
+  pieces(){if(this._pc)return this._pc;const col=['#FFC83D','#FF6B4A','#2F62EE','#10A36B','#FF8FAB','#8B5CF6','#5EE0A6'];let seed=9;const r=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};const out=[];for(let i=0;i<48;i++){const w=8+Math.round(r()*8),h=w+Math.round(r()*9);out.push({style:'left:'+Math.round(r()*98)+'%;width:'+w+'px;height:'+h+'px;background:'+col[i%col.length]+';border-radius:'+(r()>.5?'99px':'3px')+';animation-delay:'+(r()*.5).toFixed(2)+'s;animation-duration:'+(1.8+r()*1).toFixed(2)+'s'});}return this._pc=out;}
+  D(){
+    if(this._d)return this._d;
+    const I={hw:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7',ann:'M3 10v4h4l6 4V6L7 10zM17 9a4 4 0 0 1 0 6',evt:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z',pay:'M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l3-4h10l2 4M16 13h2',con:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4'};
+    const C={hw:['Kerja rumah','#F1EBFF','#6D28D9','#8B5CF6'],ann:['Pengumuman','#E6EFFF','#1D4ED8','#3B82F6'],evt:['Aktiviti','#E2F7EA','#047857','#22C55E'],pay:['Bayaran','#FFF2D1','#8A4B08','#F59E0B'],con:['Borang kebenaran','#FFE6EE','#B0174F','#EC4899']};
+    const kids=[{name:'Abu',full:'Abu Bakar',cls:'1 Arif',teacher:'Cikgu Nurul Huda',cca:'Rumah Merah',bg:'#FFD86B',fg:'#5B3A00',ini:'A',head:'background:#FFC83D;color:#3B2A00'},{name:'Siti',full:'Siti Aisyah',cls:'4 Bestari',teacher:'Cikgu Ramesh',cca:'Pengakap',bg:'#FFC2D4',fg:'#7A1236',ini:'S',head:'background:#FF8FAB;color:#3D0A1E'}];
+    const posts=[
+      {id:'p1',k:0,c:'hw',t:'Lembaran kerja Matematik: Tambah hingga 20',from:'Cikgu Nurul Huda',sub:'Matematik',posted:'Hari ini, 10:15 pg',due:'Hari ini, sebelum 9:00 mlm',dk:'11-30',b:'today',act:'done',pri:true,body:'Sila bantu Abu siapkan muka surat 24 dan 25. Boleh guna jari atau pembilang. Hantar buku latihan esok pagi.',bring:['Buku latihan Matematik']},
+      {id:'s1',k:1,c:'hw',t:'Projek Sains: Tumbesaran pokok kacang',from:'Cikgu Ramesh',sub:'Sains',posted:'Hari ini, 8:30 pg',due:'Hari ini, sebelum 9:00 mlm',dk:'11-30',b:'today',act:'done',pri:true,body:'Catat ketinggian pokok kacang hari ke-7 dan lukis gambar rajahnya. Bawa buku skrap esok.',bring:['Buku skrap Sains','Pensel warna']},
+      {id:'p4',k:0,c:'evt',t:'Latihan rumah sukan',from:'Cikgu Faizal',sub:'Pendidikan Jasmani',posted:'27 Nov',due:'Esok, Selasa 1 Dis',dk:'12-01',b:'week',act:'ack',pri:false,body:'Abu dalam Rumah Merah. Pakai baju sukan merah dan kasut sukan. Latihan bermula 7:30 pg di padang sekolah.',bring:['Baju sukan merah','Kasut sukan','Botol air']},
+      {id:'p2',k:0,c:'con',t:'Lawatan sambil belajar ke Zoo Negara',from:'Cikgu Nurul Huda',sub:'Kelas 1 Arif',posted:'Semalam, 3:40 ptg',due:'Rabu, 2 Dis',dk:'12-02',b:'week',act:'sign',pri:true,body:'Lawatan pada Rabu, 9 Disember, 8:00 pg hingga 1:00 ptg. Kos RM15 termasuk tiket dan makan tengah hari. Sila isi borang kebenaran sebelum Rabu, 2 Disember.',bring:[]},
+      {id:'s2',k:1,c:'evt',t:'Latihan Pengakap (kokurikulum)',from:'Cikgu Zainal',sub:'Pengakap',posted:'27 Nov',due:'Rabu, 2 Dis, 2:30 ptg',dk:'12-02',b:'week',act:'ack',pri:false,body:'Latihan simpulan dan ikatan. Pakai uniform pengakap lengkap dan bawa tali sepanjang 2 meter.',bring:[]},
+      {id:'s3',k:1,c:'pay',t:'Yuran kelas tambahan Disember',from:'Cikgu Ramesh',sub:'Kelas 4 Bestari',posted:'26 Nov',due:'Khamis, 3 Dis',dk:'12-03',b:'week',act:'pay',pri:false,body:'Yuran RM20 untuk kelas tambahan Matematik dan Sains bulan Disember. Tandakan selepas bayar supaya guru maklum.',bring:[]},
+      {id:'p3',k:0,c:'pay',t:'Yuran PIBG 2027',from:'Pejabat sekolah',sub:'PIBG',posted:'28 Nov',due:'Jumaat, 4 Dis',dk:'12-04',b:'week',act:'pay',pri:false,body:'Yuran PIBG RM50 bagi setiap keluarga. Bayar di kaunter pejabat atau melalui pindahan bank, kemudian tandakan di sini.',bring:[]},
+      {id:'p5',k:-1,c:'ann',t:'Cuti Peristiwa: Isnin, 7 Disember',from:'Pentadbir sekolah',sub:'Seluruh sekolah',posted:'26 Nov',due:'Isnin, 7 Dis',dk:'12-07',b:'later',act:'ack',pri:false,body:'Sekolah ditutup pada Isnin, 7 Disember sempena Cuti Peristiwa. Kelas bersambung seperti biasa pada Selasa, 8 Disember.',bring:[]},
+      {id:'p6',k:0,c:'hw',t:'Bacaan Bahasa Inggeris: My Family',from:'Teacher Mei Ling',sub:'Bahasa Inggeris',posted:'25 Nov',due:'Rabu, 9 Dis',dk:'12-09',b:'later',act:'done',pri:false,body:'Read the story My Family with your child for 10 minutes every night. Tick done when finished.',bring:[]},
+      {id:'p7',k:-1,c:'evt',t:'Hari Sukan Tahunan',from:'Pentadbir sekolah',sub:'Seluruh sekolah',posted:'20 Nov',due:'Sabtu, 12 Dis',dk:'12-12',b:'later',act:'ack',pri:false,body:'Ibu bapa dijemput hadir. Acara bermula 7:30 pg. Murid memakai baju rumah sukan masing-masing.',bring:[]}];
+    const archive=[
+      {id:'a1',k:0,c:'con',t:'Lawatan ke Planetarium Negara',from:'Cikgu Nurul Huda',sub:'Kelas 1 Arif',posted:'14 Okt',due:'Selesai',b:'past',act:'sign',pri:false,body:'Lawatan ke Planetarium Negara pada 21 Oktober. Borang telah ditandatangani.',bring:[]},
+      {id:'a2',k:-1,c:'ann',t:'Mesyuarat Agung PIBG',from:'Pentadbir sekolah',sub:'Seluruh sekolah',posted:'2 Sep',due:'Selesai',b:'past',act:'ack',pri:false,body:'Mesyuarat Agung PIBG di dewan sekolah. Minit mesyuarat boleh didapati di pejabat.',bring:[]},
+      {id:'a3',k:1,c:'evt',t:'Hari Kantin: senarai gerai',from:'Cikgu Ramesh',sub:'Kelas 4 Bestari',posted:'8 Okt',due:'Selesai',b:'past',act:'ack',pri:false,body:'Kelas 4 Bestari membuka gerai air sirap dan kuih. Terima kasih atas sumbangan ibu bapa.',bring:[]}];
+    const extra=[{dk:'12-09',t:'Lawatan ke Zoo Negara',c:'evt',k:0,due:'8:00 pg – 1:00 ptg'}];
+    const bag=[[{n:'Buku latihan Matematik',s:'Lembaran kerja Matematik'},{n:'Baju sukan merah',s:'Latihan rumah sukan'},{n:'Kasut sukan',s:'Latihan rumah sukan'},{n:'Botol air',s:'Latihan rumah sukan'},{n:'Bekal makanan',s:'Rutin harian'}],[{n:'Buku skrap Sains',s:'Projek Sains'},{n:'Pensel warna',s:'Projek Sains'},{n:'Buku teks Matematik',s:'Jadual waktu Selasa'},{n:'Botol air',s:'Rutin harian'}]];
+    return this._d={I,C,kids,posts,archive,extra,bag};
+  }
+  deco(p){
+    const D=this.D(),c=D.C[p.c],st=!!this.state.status[p.id];
+    const L={done:['Perlu disiapkan','Tandakan selesai','Selesai'],ack:['Sila baca','Saya sudah baca','Sudah dibaca'],sign:['Perlu tandatangan','Isi borang kebenaran','Ditandatangani'],pay:['Perlu dibayar','Tandakan sudah bayar','Sudah bayar']}[p.act];
+    return {...p,catName:c[0],tagStyle:'background:'+c[1]+';color:'+c[2],bar:c[3],icon:D.I[p.c],iconBox:'background:'+c[1]+';color:'+c[2],heroStyle:'background:'+c[1],fg:c[2],isDone:st,todo:!st,actLabel:L[0],ctaLabel:L[1],doneLabel:L[2],kidName:p.k===-1?'Semua anak':D.kids[p.k].name,op:st?'0.75':'1',open:()=>this.setState({postId:p.id,mode:'post'})};
+  }
+  bagItems(ci){
+    const S=this.state,D=this.D();
+    return D.bag[ci].map((it,i)=>{const key=ci+'-'+i,on=!!S.bag[key];return {...it,on,toggle:()=>{const nb={...this.state.bag,[key]:!on};this.setState({bag:nb});if(!on&&D.bag[ci].every((x,j)=>nb[ci+'-'+j])){this.party();this.say('Beg '+D.kids[ci].name+' dah siap!');}},row:on?'background:#EFFAF4;border:2px solid #A7E3C3':'background:#fff;border:2px solid #ECEEF3',miniRow:on?'background:rgba(255,255,255,.75);color:#3F6B57':'background:rgba(255,255,255,.45);color:#3B2A00',box:on?'background:#10A36B;border:2px solid #10A36B':'background:#fff;border:2px solid #B9C0CE',deco:on?'line-through':'none'};});
+  }
+  renderVals(){
+    const S=this.state,D=this.D(),kid=D.kids[S.child];
+    const mine=D.posts.filter(p=>p.k===S.child||p.k===-1).map(p=>this.deco(p));
+    const NV=[['home','Utama','M3 11l9-7 9 7M5 10v10h14V10'],['cal','Kalendar','M3 10h18M8 3v4M16 3v4M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],['bag','Beg sekolah','M6 9a6 6 0 0 1 12 0v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM9 4.5V3h6v1.5M9 14h6'],['search','Cari & arkib','M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-3.5-3.5'],['set','Tetapan','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z']];
+    const bl=this.bagItems(S.child),bd=bl.filter(x=>x.on).length,left=bl.length-bd;
+    const nav=NV.map(([k,l,icon])=>({label:l,icon,on:S.view===k,pick:()=>this.setState({view:k}),style:S.view===k?'background:#E3ECFF;color:#1D4ED8':'background:transparent;color:#374151',hasBadge:k==='bag'&&left>0,badge:left}));
+    const kids=D.kids.map((k,i)=>({...k,sel:i===S.child,pick:()=>this.setState({child:i}),av:'background:'+k.bg+';color:'+k.fg,side:i===S.child?'background:#fff;border:2px solid #2563EB':'background:transparent;border:2px solid transparent',hero:i===S.child?'background:#fff;color:#1F2937;border:none;box-shadow:0 4px 0 rgba(17,24,39,.18)':'background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.35)'}));
+    const F=[['all','Semua'],['hw','Kerja rumah'],['con','Borang'],['pay','Bayaran'],['evt','Aktiviti'],['ann','Pengumuman']];
+    const filters=F.map(([k,l])=>({label:l,sel:S.filter===k,pick:()=>this.setState({filter:k}),style:S.filter===k?'background:#1F2937;color:#fff;border:2px solid #1F2937':'background:#fff;color:#1F2937;border:2px solid #ECEEF3'}));
+    const shown=mine.filter(p=>S.filter==='all'||p.c===S.filter);
+    const sections=[['today','Hari ini','#FF6B4A'],['week','Minggu ini','#FFC83D'],['later','Akan datang','#34C38F']].map(([b,l,dot])=>{const items=shown.filter(p=>p.b===b);return {label:l,dot,items,count:items.length,empty:!items.length};});
+    const pend=mine.filter(p=>p.todo&&p.b!=='later').length,doneN=mine.filter(p=>p.isDone).length;
+    const summary=pend?(kid.name+' ada '+pend+' perkara perlu tindakan minggu ini'):('Hebat! Semua tugasan '+kid.name+' minggu ini dah beres');
+    const stats=[{v:mine.filter(p=>p.b==='today'&&p.todo).length,l:'hari ini'},{v:pend,l:'minggu ini'},{v:doneN,l:'sudah selesai'}];
+    const bags=D.kids.map((k,ci)=>{const it=this.bagItems(ci),n=it.filter(x=>x.on).length;return {...k,av:'background:'+k.bg+';color:'+k.fg,items:it,count:n+'/'+it.length,pct:Math.round(n/it.length*100)+'%',all:n===it.length,notAll:n<it.length};});
+    const evts=D.posts.concat(D.extra).map(p=>{const c=D.C[p.c];return {dk:p.dk,t:p.t,short:p.t.split(':')[0],catName:c[0],bar:c[3],chip:'background:'+c[1]+';color:'+c[2],kidName:p.k===-1?'Semua':D.kids[p.k].name,when:p.due};});
+    const cells=[];
+    const mk=(dk,dd,muted)=>{const sel=S.day===dk,today=dk==='11-30',ev=evts.filter(e=>e.dk===dk).slice(0,2);cells.push({d:dd,ev,aria:dd+(ev.length?', ada acara':''),pick:()=>this.setState({day:dk}),style:sel?'background:#EAF2FF;border:2px solid #2563EB;color:#1D4ED8':today?'background:#FFF7DB;border:2px solid #FFC83D;color:#3B2A00':muted?'background:#FBFCFE;border:2px solid #F1F2F6;color:#7A8291':'background:#fff;border:2px solid #F1F2F6;color:#1F2937'});};
+    mk('11-30',30,true);for(let i=1;i<=31;i++)mk('12-'+String(i).padStart(2,'0'),i,false);for(let i=1;i<=3;i++)mk('01-0'+i,i,true);
+    const DN=['Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu','Ahad'],dn=parseInt(S.day.slice(3),10);
+    const dayLabel=S.day==='11-30'?'Hari ini, Isnin 30 November':S.day.startsWith('01')?DN[(dn+3)%7]+', '+dn+' Januari':DN[dn%7]+', '+dn+' Disember';
+    const dayEvents=evts.filter(e=>e.dk===S.day);
+    const q=S.query.trim().toLowerCase();
+    const pool=D.posts.concat(D.archive).map(p=>this.deco(p));
+    const results=q?pool.filter(p=>(p.t+' '+p.body+' '+p.sub+' '+p.catName+' '+p.from).toLowerCase().includes(q)):D.archive.map(p=>this.deco(p));
+    const raw=D.posts.concat(D.archive).find(p=>p.id===S.postId)||D.posts[0];
+    const d=this.deco(raw);d.kidLabel=raw.k===-1?'Untuk semua anak · Seluruh sekolah':'Untuk '+D.kids[raw.k].name+' · '+D.kids[raw.k].cls;d.ini=raw.from.replace('Cikgu ','').replace('Teacher ','').charAt(0);d.hasBring=raw.bring.length>0;d.bringList=raw.bring.map(n=>({n}));
+    d.cta=()=>{if(raw.act==='sign'){this.setState({mode:'form'});return;}this.setState({status:{...this.state.status,[raw.id]:1}});this.say(raw.from+' akan nampak tanda ini');this.party();};
+    const rems=[['r3','3 hari sebelum'],['r1','1 hari sebelum'],['r8','8:00 mlm sebelum']].map(([k,l])=>{const on=!!S.rem[k];return {label:l,on,toggle:()=>this.setState({rem:{...this.state.rem,[k]:!on}}),style:on?'background:#EAF2FF;color:#1D4ED8;border:2px solid #2563EB':'background:#fff;color:#5B6475;border:2px solid #ECEEF3'};});
+    const TG=[['push','Notifikasi telefon','Pesanan baharu & peringatan tarikh akhir'],['email','E-mel','Salinan setiap pesanan ke e-mel anda'],['bag','Ingatan beg sekolah','8:00 mlm, ulang 6:30 pg jika belum siap'],['digest','Ringkasan mingguan','Setiap Ahad, 8:00 mlm']];
+    const toggles=TG.map(([k,t,dd])=>{const on=!!S.tg[k];return {t,d:dd,on,flip:()=>this.setState({tg:{...this.state.tg,[k]:!on}}),track:on?'background:#10A36B':'background:#D5D9E2',knob:on?'translateX(22px)':'translateX(0)'};});
+    const can=S.sigName.trim().length>2&&S.agree&&S.signed;
+    const titles={home:'Selamat petang, Puan Aminah',cal:'Kalendar keluarga',bag:'Beg sekolah untuk esok',search:'Cari & arkib',set:'Tetapan'};
+    return {
+      nav,kids,kid,filters,sections,summary,stats,bagList:bl,bagPct:Math.round(bd/bl.length*100)+'%',bags,pageTitle:titles[S.view],
+      vHome:S.view==='home',vCal:S.view==='cal',vBag:S.view==='bag',vSearch:S.view==='search',vSet:S.view==='set',
+      cells,dayLabel,dayEvents,dayEmpty:!dayEvents.length,
+      addGoogle:()=>this.say('Ditambah ke Google Calendar'),addApple:()=>this.say('Ditambah ke Apple Calendar'),
+      query:S.query,onQuery:e=>this.setState({query:e.target.value}),onQueryTop:e=>this.setState({query:e.target.value,view:'search'}),results,noResults:!!q&&!results.length,resultLabel:q?(results.length+' hasil untuk "'+S.query.trim()+'"'):'Arkib terkini',
+      sugg:['lawatan','yuran','cuti','sukan'].map(s=>({s,pick:()=>this.setState({query:s})})),
+      toggles,langNote:()=>this.say('Pilihan English ada di laman utama (BM / EN)'),bell:()=>this.setState({postId:'p1',mode:'post',child:0}),
+      drawer:!!S.mode,showPost:S.mode==='post',showForm:S.mode==='form',showSent:S.mode==='sent',d,rems,close:()=>this.setState({mode:null}),formBack:()=>this.setState({mode:'post'}),
+      choiceYes:S.choice==='yes',choiceNo:S.choice==='no',pickYes:()=>this.setState({choice:'yes'}),pickNo:()=>this.setState({choice:'no'}),
+      yesStyle:S.choice==='yes'?'background:#E2F7EA;color:#047857;border:2px solid #10A36B':'background:#fff;color:#1F2937;border:2px solid #ECEEF3',
+      noStyle:S.choice==='no'?'background:#FFE4DE;color:#B42318;border:2px solid #F04438':'background:#fff;color:#1F2937;border:2px solid #ECEEF3',
+      sigName:S.sigName,phone:S.phone,onSig:e=>this.setState({sigName:e.target.value,signed:false}),onPhone:e=>this.setState({phone:e.target.value}),
+      signed:S.signed,notSigned:!S.signed,sign:()=>{if(S.sigName.trim().length<3){this.say('Isi nama penuh dahulu');return;}this.setState({signed:true});},
+      agree:S.agree,toggleAgree:()=>this.setState({agree:!S.agree}),cantSubmit:!can,submitStyle:can?'background:#2563EB;color:#fff;box-shadow:0 6px 0 #1A47B0':'background:#E5E8EF;color:#6B7280;cursor:not-allowed',
+      submit:()=>{if(!can)return;this.setState({mode:'sent',status:{...this.state.status,p2:1}});this.party();},
+      hasToast:!!S.toast,toast:S.toast||'',confetti:!!S.confetti,pieces:this.pieces()
+    };
+  }
+}
+</script>
+</body>
+</html>
