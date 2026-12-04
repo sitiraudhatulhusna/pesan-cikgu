@@ -1,37 +1,61 @@
-#Pesan Cikgu 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pesan Cikgu
+
+School–parent communication platform for Malaysian primary schools (hackathon prototype).
+
+Stack: **Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · mock auth (localStorage)**.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## WebHome module (landing + auth)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `/` — landing page (BM default, BM/EN toggle in header & modal)
+- `/login`, `/daftar` — same auth modal, reachable as routes
+- `/parent`, `/teacher`, `/admin` — **placeholders only** (route-guarded)
 
-## Learn More
+### Demo accounts
 
-To learn more about Next.js, take a look at the following resources:
+| Role | Email |
+|---|---|
+| Parent (Puan Aminah) | `aminah.yusof@gmail.com` |
+| Teacher (Cikgu Nurul) | `nurul.huda@moe-dl.edu.my` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Use the "Log masuk demo" buttons in the login modal to prefill them.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Demo OTP
 
-## Deploy on Vercel
+The mock auth logs the generated 6-digit code to the browser console and shows it in a
+dev-only toast. The code **`482915`** always works (or use the dashed "Isi kod demo" button).
+OTP expires after 5 minutes; max 5 wrong attempts.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Demo data
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- School: SK Taman Ceria, Kuala Lumpur — code `SKTC2026`
+- Child link codes: `SKTC-1A-024` → Abu Bakar, 1 Arif · `SKTC-4B-011` → Siti Aisyah, 4 Bestari
+
+### Plugging in the real backend (Supabase / Firebase email OTP)
+
+All auth logic lives in **`src/services/auth.ts`** behind a single service object
+(`sendOtp / verifyOtp / register / login / getSession / logout`). Swap the mock
+implementation for Supabase (`supabase.auth.signInWithOtp({ email })` +
+`verifyOtp`) or Firebase (`sendSignInLinkToEmail`) without touching any UI code.
+Session state is exposed to the portals via the `AuthProvider` / `useAuth()` hook
+(`src/services/AuthProvider.tsx`). Supabase client stubs already exist in `lib/supabase/`.
+
+### Structure
+
+```
+src/
+  components/landing/   # header, hero, sections, footer
+  components/auth/      # AuthModal (role → details → OTP → success), OTP input, modal shell
+  services/             # auth.ts (swap for real backend), AuthProvider.tsx (useAuth)
+  mock/                 # demo school / children / accounts
+  i18n/                 # bm.ts (default), en.ts, LanguageProvider
+  routes/               # guards + portal placeholders
+```
