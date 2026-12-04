@@ -163,16 +163,25 @@ begin
 end $$;
 
 -- Copy rows from parent_message_reads (idempotent: only ids not present yet).
-insert into public.message_reads (message_id, reader_id, child_id, read_at, acknowledged_at)
-select r.message_id, r.parent_id, r.child_id, r.read_at, r.acknowledged_at
-from public.parent_message_reads r
-where not exists (
-  select 1 from public.message_reads m
-  where m.message_id = r.message_id and m.reader_id = r.parent_id
-)
-on conflict do nothing;
+-- Guarded: 001 may run against a DB where the legacy table was already dropped.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'parent_message_reads'
+  ) then
+    insert into public.message_reads (message_id, reader_id, child_id, read_at, acknowledged_at)
+    select r.message_id, r.parent_id, r.child_id, r.read_at, r.acknowledged_at
+    from public.parent_message_reads r
+    where not exists (
+      select 1 from public.message_reads m
+      where m.message_id = r.message_id and m.reader_id = r.parent_id
+    )
+    on conflict do nothing;
 
-drop table if exists public.parent_message_reads cascade;
+    drop table public.parent_message_reads cascade;
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- 5. Trigger: create profiles row on sign-up, role from metadata,
