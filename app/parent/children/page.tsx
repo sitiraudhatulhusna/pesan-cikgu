@@ -36,6 +36,7 @@ function ChildrenPageInner() {
 
   // Open the dialog automatically when ?kod= is present (WhatsApp link).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- auto-open dialog from URL param
     if (kodParam) setJoinOpen(true);
   }, [kodParam]);
 

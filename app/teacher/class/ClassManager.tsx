@@ -81,7 +81,7 @@ export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) 
 
       {classes.length === 0 ? (
         <p className="m-0 rounded-2xl border-2 border-[#ECEEF3] bg-white p-5 text-sm font-bold text-[#5B6475]">
-          Anda belum cipta kelas mana-mana. Tekan "+ Cipta kelas" untuk mula.
+          Anda belum cipta kelas mana-mana. Tekan &quot;+ Cipta kelas&quot; untuk mula.
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
