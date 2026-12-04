@@ -39,7 +39,7 @@ async function TeacherGate({ children }: { children: React.ReactNode }) {
 
 export default function TeacherLayout({
   children,
-}: LayoutProps<"/teacher">) {
+}: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<Gate />}>
       <div

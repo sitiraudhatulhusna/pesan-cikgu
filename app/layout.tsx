@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     "Kerja rumah, borang kebenaran, yuran dan aktiviti anak tersusun ikut tarikh akhir. Untuk sekolah rendah di Malaysia.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
 
    <html
