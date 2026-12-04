@@ -36,6 +36,8 @@ export interface TeacherPost {
   /** Just published — shows the "Baru dihantar" badge. */
   isNew?: boolean;
   /** Urgency shown on cards: high → "Penting", urgent → "Segera". */
+  /** Present when the post carries a consent form. */
+  consentSummary?: ConsentSummary;
   priority: MessagePriority;
 }
 
