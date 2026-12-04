@@ -24,3 +24,12 @@ create policy "teachers update own messages" on public.messages
     sender_id = auth.uid ()
     or public.is_admin ()
   );
+
+-- ---------------------------------------------------------------------------
+-- Classes: teachers may create a class they own (needed by "+ Cipta kelas").
+-- 001 only allowed admins to insert; found missing during flow tracing.
+-- ---------------------------------------------------------------------------
+drop policy if exists "teachers insert own class" on public.classes;
+create policy "teachers insert own class" on public.classes
+  for insert to authenticated
+  with check (teacher_id = auth.uid ());
