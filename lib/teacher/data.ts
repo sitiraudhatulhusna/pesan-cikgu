@@ -191,3 +191,106 @@ export async function getClassRoster(): Promise<StudentRow[]> {
     readsThisWeek: "–",
   }));
 }
+
+export interface MyClass {
+  id: string;
+  name: string;
+  level: number;
+  join_code: string;
+  studentCount: number;
+}
+
+/** All classes this teacher teaches, with child counts and join codes. */
+export async function getMyClasses(): Promise<MyClass[]> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", user?.id ?? "")
+    .single();
+
+  const { data: classes } = await supabase
+    .from("classes")
+    .select("id, name, level, join_code")
+    .eq("teacher_id", profile?.id ?? "")
+    .order("level")
+    .order("name");
+
+  if (!classes?.length) return [];
+
+  const { data: kids } = await supabase
+    .from("children")
+    .select("id, class_id")
+    .in("class_id", classes.map((c) => c.id));
+
+  return classes.map((c) => ({
+    ...c,
+    studentCount: (kids ?? []).filter((k) => k.class_id === c.id).length,
+  }));
+}
+
+/** Teacher's own messages with consent form ids (for the responses view). */
+export interface MyConsentForm {
+  form_id: string;
+  message_id: string | null;
+  title: string;
+}
+
+export async function getMyConsentForms(): Promise<MyConsentForm[]> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: forms } = await supabase
+    .from("consent_forms")
+    .select("id, message_id, title")
+    .eq("created_by", user?.id ?? "")
+    .order("created_at", { ascending: false });
+
+  return (forms ?? []).map((f) => ({ form_id: f.id, message_id: f.message_id, title: f.title }));
+}
+
+export interface ConsentResponseRow {
+  form_id: string;
+  child_name: string;
+  response: string;
+  parent_name: string;
+  signed_at: string;
+}
+
+export async function getConsentResponses(formIds: string[]): Promise<ConsentResponseRow[]> {
+  if (formIds.length === 0) return [];
+  const supabase = await createClient();
+
+  const { data: responses } = await supabase
+    .from("consent_responses")
+    .select("form_id, response, parent_name, signed_at, child_id, children(full_name)")
+    .in("form_id", formIds)
+    .order("signed_at", { ascending: false });
+
+  return (responses ?? []).map((r) => {
+    const kids = r.children as unknown as { full_name?: string }[] | { full_name?: string } | null;
+    const childName = Array.isArray(kids) ? kids[0]?.full_name : kids?.full_name;
+    return {
+      form_id: r.form_id,
+      child_name: childName ?? "—",
+      response: r.response,
+      parent_name: r.parent_name,
+      signed_at: r.signed_at,
+    };
+  });
+}
+
+/** Signed-form summary for the weekly summary card: forms fully answered. */
+export async function getSignedFormsSummary(): Promise<string> {
+  const forms = await getMyConsentForms();
+  if (forms.length === 0) return "—";
+  const responses = await getConsentResponses(forms.map((f) => f.form_id));
+  const answered = new Set(responses.map((r) => `${r.form_id}:${r.child_name}`)).size;
+  return `${answered}/${forms.length}`;
+}
