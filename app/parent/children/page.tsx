@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ParentPageShell,
   ParentCard,
@@ -15,9 +16,10 @@ type Child = {
   class_id: string | null;
 };
 
-export default function ChildrenPage() {
+function ChildrenPageInner() {
   const supabase = createClient();
   const { language } = useLanguage();
+  const searchParams = useSearchParams();
 
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,11 +27,17 @@ export default function ChildrenPage() {
 
   // Join-class form state.
   const [joinOpen, setJoinOpen] = useState(false);
-  const [joinCode, setJoinCode] = useState("");
+  const [joinCode, setJoinCode] = useState(searchParams?.get("kod")?.toUpperCase() ?? "");
   const [childName, setChildName] = useState("");
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinSuccess, setJoinSuccess] = useState<string | null>(null);
+  const kodParam = searchParams?.get("kod");
+
+  // Open the dialog automatically when ?kod= is present (WhatsApp link).
+  useEffect(() => {
+    if (kodParam) setJoinOpen(true);
+  }, [kodParam]);
 
   const isMalay = language === "ms";
 
@@ -251,5 +259,12 @@ export default function ChildrenPage() {
         </div>
       )}
     </ParentPageShell>
+  );
+}
+export default function ChildrenPage() {
+  return (
+    <Suspense fallback={<p className="p-5 text-sm font-bold text-[#5B6475]">Sedang memuat…</p>}>
+      <ChildrenPageInner />
+    </Suspense>
   );
 }

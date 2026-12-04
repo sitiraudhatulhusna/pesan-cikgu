@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { RosterTable } from "../components/RosterTable";
+import { ClassManager } from "./ClassManager";
 import {
   getAverageReadPercent,
   getClassRoster,
+  getMyClasses,
   getTeacher,
 } from "@/lib/teacher/data";
 
@@ -25,10 +27,11 @@ function ClassSkeleton() {
 }
 
 async function ClassData() {
-  const [teacher, roster, avgRead] = await Promise.all([
+  const [teacher, roster, avgRead, myClasses] = await Promise.all([
     getTeacher(),
     getClassRoster(),
     getAverageReadPercent(),
+    getMyClasses(),
   ]);
 
   const unregistered = roster.filter((r) => !r.registered).length;
@@ -39,6 +42,8 @@ async function ClassData() {
       <h1 className="tp-heading m-0 text-3xl font-extrabold leading-tight md:text-[32px]">
         Kelas saya: {teacher.className}
       </h1>
+
+      <ClassManager initialClasses={myClasses} />
 
       <div className="flex flex-wrap gap-3">
         <div className="min-w-[180px] flex-[1_1_180px] rounded-[22px] bg-[#E2F7EA] p-4">
