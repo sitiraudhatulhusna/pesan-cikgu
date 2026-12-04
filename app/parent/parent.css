@@ -1,0 +1,9 @@
+.pp-scope {
+  font-family: var(--font-nunito), sans-serif;
+  color: #1F2937;
+  background: #FFFFFF;
+}
+
+.pp-scope .pp-heading {
+  font-family: var(--font-baloo), sans-serif;
+}
