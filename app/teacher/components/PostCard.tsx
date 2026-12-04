@@ -1,5 +1,8 @@
+"use client";
+
 import type { PostCategory, TeacherPost } from "@/lib/teacher/types";
 import { Icon, type IconName } from "./Icon";
+import { RemindButton } from "./RemindButton";
 
 // Category → [label, chip background, chip/icon color] (prototype C()).
 const CATEGORY: Record<
@@ -29,7 +32,8 @@ const PRIORITY: Record<
 
 export function PostCard({ post }: { post: TeacherPost }) {
   const [label, bg, fg, icon] = CATEGORY[post.category];
-  const pct = Math.round((post.read / post.total) * 100);
+  const pct = post.total ? Math.round((post.read / post.total) * 100) : 0;
+  const unread = post.total - post.read;
 
   return (
     <article className="tp-card flex flex-col gap-3 rounded-[22px] border-2 border-[#ECEEF3] bg-white p-4 sm:flex-row sm:items-center sm:gap-3.5">
@@ -89,6 +93,9 @@ export function PostCard({ post }: { post: TeacherPost }) {
             }}
           />
         </span>
+        {unread > 0 && (
+          <RemindButton messageId={post.id} unreadCount={unread} />
+        )}
       </span>
     </article>
   );

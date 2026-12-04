@@ -19,6 +19,7 @@ interface ParentMessage {
   audience: string;
   created_at: string;
   sender_id: string;
+  reminded_at: string | null;
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
@@ -36,6 +37,7 @@ export default function MessagesPage() {
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [children, setChildren] = useState<{ id: string; full_name: string }[]>([]);
 
   useEffect(() => {
     async function load() {
@@ -59,6 +61,17 @@ export default function MessagesPage() {
 
       const childIds = (links ?? []).map((l) => l.child_id);
 
+      // Real children (for per-child read receipts).
+      if (childIds.length > 0) {
+        const { data: kids } = await supabase
+          .from("children")
+          .select("id, full_name")
+          .in("id", childIds);
+        setChildren(kids ?? []);
+      } else {
+        setChildren([]);
+      }
+
       let classIdList: string[] = [];
       if (childIds.length > 0) {
         const { data: classIds } = await supabase
@@ -74,7 +87,7 @@ export default function MessagesPage() {
       const { data: msgs, error: msgError } = await supabase
         .from("messages")
         .select(
-          "id, category, priority, title, body, deadline, audience, created_at, sender_id"
+          "id, category, priority, title, body, deadline, audience, created_at, sender_id, reminded_at"
         )
         .or(
           `audience.eq.sekolah${
@@ -105,7 +118,7 @@ export default function MessagesPage() {
     load();
   }, [supabase]);
 
-  async function markRead(messageId: string) {
+  async function markRead(messageId: string, childId: string) {
     if (readIds.has(messageId)) return;
     const {
       data: { user },
@@ -117,6 +130,7 @@ export default function MessagesPage() {
     const { error } = await supabase.from("message_reads").upsert({
       message_id: messageId,
       reader_id: user.id,
+      child_id: childId,
     });
     if (error) {
       setReadIds((prev) => {
@@ -129,6 +143,14 @@ export default function MessagesPage() {
   }
 
   const unread = messages.filter((m) => !readIds.has(m.id)).length;
+
+  // Reminded unread messages first, then everything newest-first.
+  const sortedMessages = [...messages].sort((a, b) => {
+    const aFlag = a.reminded_at && !readIds.has(a.id) ? 1 : 0;
+    const bFlag = b.reminded_at && !readIds.has(b.id) ? 1 : 0;
+    if (aFlag !== bFlag) return bFlag - aFlag;
+    return b.created_at.localeCompare(a.created_at);
+  });
 
   return (
     <ParentPageShell
@@ -174,12 +196,23 @@ export default function MessagesPage() {
             <EmptyState text={t("noSchoolMessages")} />
           ) : (
             <ul className="flex flex-col gap-3">
-              {messages.map((m) => (
+              {sortedMessages.map((m) => {
+                const isReminded = Boolean(m.reminded_at) && !readIds.has(m.id);
+                return (
                 <li
                   key={m.id}
-                  className="flex flex-col gap-2 rounded-xl border border-[#E9E5F2] bg-white p-4"
+                  className={`flex flex-col gap-2 rounded-xl border p-4 ${
+                    isReminded
+                      ? "border-[#F59E0B] bg-[#FFF7DB]"
+                      : "border-[#E9E5F2] bg-white"
+                  }`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
+                    {isReminded && (
+                      <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-black text-white">
+                        PERINGATAN
+                      </span>
+                    )}
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-black ${
                         CATEGORY_STYLES[m.category] ?? "bg-[#F3F5F9] text-[#5B6475]"
@@ -200,19 +233,34 @@ export default function MessagesPage() {
                   </div>
                   <p className="m-0 text-sm font-extrabold text-[#1F2937]">{m.title}</p>
                   <p className="m-0 text-sm text-[#4B5563]">{m.body}</p>
-                  <button
-                    onClick={() => markRead(m.id)}
-                    disabled={readIds.has(m.id)}
-                    className={`self-start rounded-xl px-4 py-2 text-xs font-black transition ${
-                      readIds.has(m.id)
-                        ? "bg-[#E2F7EA] text-[#047857]"
-                        : "bg-[#6D28D9] text-white hover:bg-[#5B21B6]"
-                    }`}
-                  >
-                    {readIds.has(m.id) ? "✓ Dah baca" : "Dah baca"}
-                  </button>
+                  {readIds.has(m.id) ? (
+                    <span className="self-start rounded-xl bg-[#E2F7EA] px-4 py-2 text-xs font-black text-[#047857]">
+                      ✓ Dah baca
+                    </span>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {children.map((child) => (
+                        <button
+                          key={child.id}
+                          onClick={() => markRead(m.id, child.id)}
+                          className="rounded-xl bg-[#6D28D9] px-4 py-2 text-xs font-black text-white transition hover:bg-[#5B21B6]"
+                        >
+                          Dah baca · {child.full_name}
+                        </button>
+                      ))}
+                      {children.length === 0 && (
+                        <button
+                          onClick={() => markRead(m.id, "")}
+                          className="rounded-xl bg-[#6D28D9] px-4 py-2 text-xs font-black text-white hover:bg-[#5B21B6]"
+                        >
+                          Dah baca
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </ParentCard>
