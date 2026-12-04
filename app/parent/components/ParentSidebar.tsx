@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "../../teacher/components/Icon";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
 import { LanguageSwitcher } from "../../../lib/i18n/LanguageSwitcher";
+import { LogoutButton } from "@/components/LogoutButton";
 
 const NAV = [
     { href: "/parent", label: "dashboard", icon: "dashboard" },
@@ -88,9 +89,15 @@ export function ParentSidebar() {
                 </span>
             </div>
 
-            {/* Parent information - temporary */}
-            <div className="mt-4 px-2 text-xs font-black text-[#5B6475] lg:mt-auto">
-                Portal Ibu Bapa · Pesan Cikgu
+            {/* Parent information + logout */}
+            <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
+                <span className="text-xs font-black text-[#5B6475]">
+                    Portal Ibu Bapa · Pesan Cikgu
+                </span>
+                <LogoutButton
+                    className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]"
+                    label={t("logout")}
+                />
             </div>
         </aside>
     );

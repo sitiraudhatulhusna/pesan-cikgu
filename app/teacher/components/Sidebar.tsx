@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon } from "./Icon";
 import { SidebarNav } from "./SidebarNav";
 import { getTeacher } from "@/lib/teacher/data";
+import { LogoutButton } from "@/components/LogoutButton";
 
 function SidebarClassSkeleton() {
   return (
@@ -59,8 +60,11 @@ export function Sidebar() {
         <SidebarClassCard />
       </Suspense>
 
-      <div className="mt-4 px-2 text-xs font-black text-[#5B6475] lg:mt-auto">
-        Portal Cikgu · SK Taman Ceria
+      <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
+        <span className="text-xs font-black text-[#5B6475]">
+          Portal Cikgu · SK Taman Ceria
+        </span>
+        <LogoutButton className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]" />
       </div>
     </aside>
   );

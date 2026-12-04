@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Baloo_2, Nunito } from "next/font/google";
 import { AdminNav } from "./AdminNav";
 import { NoticesProvider } from "./NoticesContext";
+import { LogoutButton } from "@/components/LogoutButton";
 import { requireAdmin } from "./gate";
 import "../globals.css";
 
@@ -50,15 +51,15 @@ function Brand() {
 function PortalLinks({ className }: { className?: string }) {
   return (
     <>
-      <a href="#" className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#FFF2D1] text-[#8A4B08] ${className ?? ""}`}>
+      <a href="/parent" className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#FFF2D1] text-[#8A4B08] ${className ?? ""}`}>
         Portal ibu bapa ›
       </a>
-      <a href="#" className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#F1EBFF] text-[#6D28D9] ${className ?? ""}`}>
+      <a href="/teacher" className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#F1EBFF] text-[#6D28D9] ${className ?? ""}`}>
         Portal cikgu ›
       </a>
-      <a href="#" className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#EAF2FF] text-[#1D4ED8] ${className ?? ""}`}>
-        Log keluar ›
-      </a>
+      <LogoutButton
+        className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#EAF2FF] text-[#1D4ED8] ${className ?? ""}`}
+      />
     </>
   );
 }
