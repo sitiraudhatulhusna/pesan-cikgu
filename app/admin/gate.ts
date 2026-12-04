@@ -69,7 +69,7 @@ export async function fetchAdminStats() {
     .select("*", { count: "exact", head: true });
 
   const { count: signaturesCount } = await supabase
-    .from("consent_signatures")
+    .from("consent_responses")
     .select("*", { count: "exact", head: true });
 
   const { data: reads } = await supabase

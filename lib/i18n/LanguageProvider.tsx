@@ -297,6 +297,7 @@ export function LanguageProvider({
     );
 
     if (saved === "ms" || saved === "en") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
       setLanguageState(saved);
     }
   }, []);

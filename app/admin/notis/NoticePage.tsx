@@ -3,16 +3,16 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useNotices } from "../NoticesContext";
-import type { Message, NoticeKind } from "@/lib/types";
+import type { Message, MessageCategory, MessagePriority } from "@/lib/types";
 
-const KINDS: { key: NoticeKind; label: string; active: string }[] = [
-  { key: "cuti", label: "Cuti", active: "bg-[#E6EFFF] text-[#1D4ED8] border-[#1D4ED8]" },
-  { key: "acara", label: "Acara", active: "bg-[#E2F7EA] text-[#047857] border-[#047857]" },
-  { key: "kecemasan", label: "Kecemasan", active: "bg-[#FFE4DE] text-[#B42318] border-[#B42318]" },
+const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; active: string }[] = [
+  { key: "Announcement", priority: "normal", label: "Pengumuman", active: "bg-[#E6EFFF] text-[#1D4ED8] border-[#1D4ED8]" },
+  { key: "Event", priority: "normal", label: "Acara", active: "bg-[#E2F7EA] text-[#047857] border-[#047857]" },
+  { key: "Announcement", priority: "urgent", label: "Kecemasan", active: "bg-[#FFE4DE] text-[#B42318] border-[#B42318]" },
 ];
 
 export function NoticePage() {
-  const [kind, setKind] = useState<NoticeKind>("cuti");
+  const [selected, setSelected] = useState(KINDS[0]);
   const [title, setTitle] = useState("Cuti Peristiwa: Isnin, 7 Disember");
   const [body, setBody] = useState(
     "Sekolah ditutup pada Isnin, 7 Disember. Kelas bersambung pada Selasa, 8 Disember."
@@ -23,7 +23,7 @@ export function NoticePage() {
   const [error, setError] = useState<string | null>(null);
   const { addNotice } = useNotices();
 
-  const isEmergency = kind === "kecemasan";
+  const isEmergency = selected.priority === "urgent";
 
   async function send() {
     setBusy(true);
@@ -32,7 +32,8 @@ export function NoticePage() {
     const { data, error } = await supabase
       .from("messages")
       .insert({
-        kind,
+        category: selected.key,
+        priority: selected.priority,
         title: finalTitle,
         body,
         audience: "sekolah",
@@ -48,7 +49,8 @@ export function NoticePage() {
 
     const msg: Message = {
       id: data.id,
-      kind,
+      category: selected.key,
+      priority: selected.priority,
       title: finalTitle,
       body,
       audience: "sekolah",
@@ -123,11 +125,11 @@ export function NoticePage() {
           <div className="flex flex-wrap gap-2.5">
             {KINDS.map((k) => (
               <button
-                key={k.key}
-                onClick={() => setKind(k.key)}
-                aria-pressed={kind === k.key}
+                key={k.label}
+                onClick={() => setSelected(k)}
+                aria-pressed={selected.label === k.label}
                 className={`h-11 rounded-2xl border-2 px-[18px] text-[15px] font-black transition active:scale-[0.98] ${
-                  kind === k.key ? k.active : "border-[#ECEEF3] bg-white text-[#374151]"
+                  selected.label === k.label ? k.active : "border-[#ECEEF3] bg-white text-[#374151]"
                 }`}
               >
                 {k.label}

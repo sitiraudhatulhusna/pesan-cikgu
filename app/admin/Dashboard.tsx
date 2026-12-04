@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { READ_THRESHOLD, WEEK_LABEL } from "@/lib/mock-admin";
-import type { Message, NoticeKind } from "@/lib/types";
+import type { Message, MessageCategory } from "@/lib/types";
 import { useNotices } from "./NoticesContext";
 
 type Level = "all" | "t1" | "t2";
@@ -23,10 +23,12 @@ type Stats = {
   reads: { reader_id: string }[] | null;
 };
 
-const KIND_LABELS: Record<NoticeKind, { label: string; cls: string }> = {
-  cuti: { label: "Cuti", cls: "bg-[#E6EFFF] text-[#1D4ED8]" },
-  acara: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
-  kecemasan: { label: "Kecemasan", cls: "bg-[#FFE4DE] text-[#B42318]" },
+const KIND_LABELS: Record<MessageCategory, { label: string; cls: string }> = {
+  Announcement: { label: "Pengumuman", cls: "bg-[#E6EFFF] text-[#1D4ED8]" },
+  Homework: { label: "Kerja rumah", cls: "bg-[#FFF7DB] text-[#8A4B08]" },
+  Event: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
+  Payment: { label: "Bayaran", cls: "bg-[#FFE6EE] text-[#7A0F38]" },
+  Consent: { label: "Kebenaran", cls: "bg-[#F1EBFF] text-[#6D28D9]" },
 };
 
 const KPI_STYLES = [
@@ -122,7 +124,8 @@ export function Dashboard({
     const supabase = createClient();
     const msg: Message = {
       id: crypto.randomUUID(),
-      kind: "acara",
+      category: "Announcement",
+      priority: "urgent",
       title: `Ingatan: ${c.name}`,
       body: `Kadar bacaan ${c.name} di bawah ${READ_THRESHOLD}%. Sila semak.`,
       audience: "kelas",
@@ -133,7 +136,8 @@ export function Dashboard({
     await supabase
       .from("messages")
       .insert({
-        kind: "acara",
+        category: msg.category,
+        priority: msg.priority,
         title: msg.title,
         body: msg.body,
         audience: "kelas",
@@ -266,9 +270,9 @@ export function Dashboard({
                 className="flex items-start gap-2.5 border-b-2 border-[#F3F5F9] py-2"
               >
                 <span
-                  className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-black ${KIND_LABELS[n.kind].cls}`}
+                  className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-black ${KIND_LABELS[n.category].cls}`}
                 >
-                  {KIND_LABELS[n.kind].label}
+                  {KIND_LABELS[n.category].label}
                 </span>
                 <span className="flex flex-col gap-0.5">
                   <span className="text-sm font-extrabold">{n.title}</span>

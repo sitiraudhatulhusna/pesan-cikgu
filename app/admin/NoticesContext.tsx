@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { LATEST_NOTICES } from "@/lib/mock-admin";
-import type { Message, NoticeKind, SchoolNotice } from "@/lib/types";
+import type { Message, SchoolNotice } from "@/lib/types";
 
 interface NoticesContextValue {
   // School-wide notices, newest first (max 4 are shown on the dashboard).
@@ -23,7 +23,7 @@ export function NoticesProvider({ children }: { children: ReactNode }) {
         setExtra((prev) => [
           {
             id: m.id,
-            kind: m.kind as NoticeKind,
+            category: m.category,
             title: m.title,
             meta: "Baru sahaja · menghantar…",
           },
