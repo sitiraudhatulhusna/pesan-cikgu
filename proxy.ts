@@ -35,12 +35,7 @@ export async function proxy(request: NextRequest) {
 
   // IMPORTANT: do not run code between createServerClient and getUser().
   // Refreshes the session if the access token has expired.
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  console.log(
-    `[AUTH-DEBUG][proxy] path=${request.nextUrl.pathname} user=${
-      userData?.user ? `${userData.user.id} <${userData.user.email}>` : "null"
-    }${userError ? ` error=${userError.message}` : ""}`,
-  );
+  await supabase.auth.getUser();
 
   // Route protection stays in the portal gates (requireRole/requireAdmin);
   // this only guarantees the cookies are valid wherever the request lands,

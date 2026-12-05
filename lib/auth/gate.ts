@@ -24,32 +24,17 @@ export async function requireRole(role: PortalRole): Promise<PortalProfile> {
     data: { user },
   } = await supabase.auth.getUser();
 
-  console.log(`[AUTH-DEBUG][requireRole] required=${role} user=${user ? `${user.id} <${user.email}>` : "null"}`);
-  if (!user) {
-    console.log(`[AUTH-DEBUG][requireRole] redirect "/" (no user)`);
-    redirect("/");
-  }
+  if (!user) redirect("/");
 
-  const { data: profile, error: profileError } = await supabase
+  const { data: profile } = await supabase
     .from("profiles")
     .select("id, full_name, role")
     .eq("id", user.id)
     .single();
 
-  console.log(
-    `[AUTH-DEBUG][requireRole] profile=${profile ? `role=${profile.role} full_name=${JSON.stringify(profile.full_name)}` : "null"}${profileError ? ` error=${profileError.message}` : ""}`,
-  );
-  if (!profile) {
-    console.log(`[AUTH-DEBUG][requireRole] redirect "/" (no profile)`);
-    redirect("/");
-  }
+  if (!profile) redirect("/");
 
-  if (profile.role !== role) {
-    const to = portalPathFor(profile.role as PortalRole);
-    console.log(`[AUTH-DEBUG][requireRole] redirect "${to}" (role mismatch)`);
-    redirect(to);
-  }
+  if (profile.role !== role) redirect(portalPathFor(profile.role as PortalRole));
 
-  console.log(`[AUTH-DEBUG][requireRole] OK`);
   return profile as PortalProfile;
 }

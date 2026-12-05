@@ -118,9 +118,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    console.log(
-      `[AUTH-DEBUG][AuthModal] finishAuth: getUser → ${user ? `id=${user.id} email=${user.email}` : "null"}`,
-    );
     if (!user) {
       setOtpError(t.otpErrorWrong);
       setBusy(false);
@@ -131,9 +128,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       .select("role, full_name")
       .eq("id", user.id)
       .single();
-    console.log(
-      `[AUTH-DEBUG][AuthModal] finishAuth: profile=${profile ? `role=${profile.role} full_name=${JSON.stringify(profile.full_name)}` : "null"}`,
-    );
 
     setSession({
       userId: user.id,
@@ -141,9 +135,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       name: profile?.full_name ?? name,
       role: (profile?.role as Role | undefined) ?? activeRole,
     });
-    console.log(
-      `[AUTH-DEBUG][AuthModal] success step → link ${portalPath((profile?.role as Role | undefined) ?? activeRole)}`,
-    );
     refresh();
     setStep("success");
     setBusy(false);
@@ -154,14 +145,10 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     setBusy(true);
     try {
       await verifyOtp(email, code);
-      console.log(`[AUTH-DEBUG][AuthModal] verifyOtp OK for ${email}`);
       // Backfill full_name for profiles created before metadata was sent.
       if (mode === "signup") await ensureProfileName(name.trim());
       await finishAuth();
     } catch (err) {
-      console.log(
-        `[AUTH-DEBUG][AuthModal] verifyOtp FAILED for ${email}: ${(err as Error).message}`,
-      );
       setOtp("");
       showToast((err as Error).message);
       setOtpError(t.otpErrorWrong);

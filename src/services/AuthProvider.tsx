@@ -51,13 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const {
           data: { user },
         } = await supabase.auth.getUser();
-        console.log(
-          `[AUTH-DEBUG][AuthProvider] getUser → ${user ? `id=${user.id} email=${user.email}` : "null"}`,
-        );
         if (!user) {
           setSession(null);
           setReady(true);
-          console.log("[AUTH-DEBUG][AuthProvider] ready=true (no user)");
           continue;
         }
         // Role comes from the profiles row (server-side source of truth).
@@ -86,17 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             name: profile.full_name ?? "",
             role: profile.role as Role,
           });
-          console.log(
-            `[AUTH-DEBUG][AuthProvider] session set: role=${profile.role} full_name=${JSON.stringify(profile.full_name)}`,
-          );
         } else {
           setSession(null);
-          console.log(
-            `[AUTH-DEBUG][AuthProvider] session NOT set: profiles row missing after 3 tries (id=${user.id})`,
-          );
         }
         setReady(true);
-        console.log("[AUTH-DEBUG][AuthProvider] ready=true (session resolved)");
       }
     } finally {
       runningRef.current = false;
@@ -112,11 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = createClient();
     supabaseRef.current = supabase;
     queueLoad();
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange(() => {
       // Do NOT await/call auth methods here. Schedule the load.
-      console.log(
-        `[AUTH-DEBUG][AuthProvider] onAuthStateChange: ${event} session=${s ? `user=${s.user?.email}` : "null"}`,
-      );
       setTimeout(queueLoad, 0);
     });
     return () => sub.subscription.unsubscribe();
