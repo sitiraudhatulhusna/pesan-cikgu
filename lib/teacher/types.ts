@@ -36,6 +36,8 @@ export interface TeacherPost {
   /** Just published — shows the "Baru dihantar" badge. */
   isNew?: boolean;
   /** Urgency shown on cards: high → "Penting", urgent → "Segera". */
+  /** Present when the post carries a consent form. */
+  consentSummary?: ConsentSummary;
   priority: MessagePriority;
 }
 
@@ -68,4 +70,20 @@ export interface StudentRow {
   registered: boolean;
   /** Reads this week, preformatted (e.g. "5/5"), or "–" when unregistered. */
   readsThisWeek: string;
+}
+
+/** Consent status for one child on a consent-bearing post. */
+export interface ConsentStatusRow {
+  childName: string;
+  response: "Saya benarkan" | "Tidak benarkan";
+  parentName: string;
+  signedAt: string;
+}
+
+export interface ConsentSummary {
+  formId: string;
+  approved: number;
+  denied: number;
+  pending: number;
+  rows: ConsentStatusRow[];
 }

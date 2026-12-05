@@ -5,6 +5,15 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "../../teacher/components/Icon";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
 import { LanguageSwitcher } from "../../../lib/i18n/LanguageSwitcher";
+import { LogoutButton } from "@/components/LogoutButton";
+import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
+
+interface SidebarChild {
+  id: string;
+  full_name: string;
+  class_name: string | null;
+}
 
 const NAV = [
     { href: "/parent", label: "dashboard", icon: "dashboard" },
@@ -18,6 +27,54 @@ const NAV = [
 export function ParentSidebar() {
     const pathname = usePathname();
     const { t } = useLanguage();
+    const supabase = createClient();
+    const [kids, setKids] = useState<SidebarChild[] | undefined>(undefined);
+    const [parentName, setParentName] = useState<string | null>(null);
+
+    useEffect(() => {
+        async function loadKids() {
+            const {
+                data: { user },
+            } = await supabase.auth.getUser();
+            if (!user) {
+                setKids([]);
+                return;
+            }
+            // Parent display name from their profile row.
+            const { data: profile } = await supabase
+                .from("profiles")
+                .select("full_name")
+                .eq("id", user.id)
+                .single();
+            setParentName(profile?.full_name ?? null);
+            // Child ids of this parent (RLS limits to own children anyway).
+            const { data: links } = await supabase
+                .from("parent_children")
+                .select("child_id")
+                .eq("parent_id", user.id);
+            const ids = (links ?? []).map((l) => l.child_id);
+            if (ids.length === 0) {
+                setKids([]);
+                return;
+            }
+            // full_name + class name via the classes FK.
+            const { data: rows } = await supabase
+                .from("children")
+                .select("id, full_name, class_id, classes(name)")
+                .in("id", ids);
+            setKids(
+                (rows ?? []).map((r) => {
+                    const cls = r.classes as unknown as { name?: string }[] | { name?: string } | null;
+                    return {
+                        id: r.id,
+                        full_name: r.full_name,
+                        class_name: (Array.isArray(cls) ? cls[0]?.name : cls?.name) ?? null,
+                    };
+                })
+            );
+        }
+        loadKids();
+    }, [supabase]);
 
     return (
         <aside className="flex w-full flex-col gap-1.5 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-5 md:border-r-2 md:border-b-0 lg:w-[260px] lg:min-w-[220px] lg:max-w-[260px]">
@@ -69,28 +126,40 @@ export function ParentSidebar() {
                 })}
             </nav>
 
-            {/* Child profile - temporary mock data */}
-            <div className="mt-4 flex flex-col gap-1 rounded-[18px] bg-[#F1EBFF] p-3.5 lg:mx-2">
+            {/* Real children of this parent */}
+            <div className="mt-4 flex flex-col gap-2 rounded-[18px] bg-[#F1EBFF] p-3.5 lg:mx-2">
                 <span className="text-xs font-black tracking-wide text-[#5B3A99]">
                     {t("childSection")}
                 </span>
-
-                <span className="text-2xl font-extrabold leading-tight text-[#3B1A78]">
-                    Aisyah
-                </span>
-
-                <span className="text-[13px] font-extrabold text-[#5B3A99]">
-                    {t("year")} 1 · {t("className")} 1 Arif
-                </span>
-
-                <span className="text-xs text-[#5B3A99]">
-                    {t("sampleChildProfile")}
-                </span>
+                {kids === undefined ? (
+                    <span className="text-xs font-bold text-[#5B3A99]">Sedang memuat…</span>
+                ) : kids.length === 0 ? (
+                    <span className="text-xs font-bold text-[#5B3A99]">
+                        Belum ada anak didaftarkan.
+                    </span>
+                ) : (
+                    kids.map((k) => (
+                        <span key={k.id} className="flex flex-col">
+                            <span className="text-xl font-extrabold leading-tight text-[#3B1A78]">
+                                {k.full_name}
+                            </span>
+                            <span className="text-[13px] font-extrabold text-[#5B3A99]">
+                                {k.class_name ?? "Tiada kelas"}
+                            </span>
+                        </span>
+                    ))
+                )}
             </div>
 
-            {/* Parent information - temporary */}
-            <div className="mt-4 px-2 text-xs font-black text-[#5B6475] lg:mt-auto">
-                Portal Ibu Bapa · Pesan Cikgu
+            {/* Parent information + logout */}
+            <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
+                <span className="text-xs font-black text-[#5B6475]">
+                    {parentName ? `${parentName} · Portal Ibu Bapa` : "Portal Ibu Bapa"}
+                </span>
+                <LogoutButton
+                    className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]"
+                    label={t("logout")}
+                />
             </div>
         </aside>
     );

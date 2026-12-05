@@ -1,5 +1,8 @@
+"use client";
+
 import type { PostCategory, TeacherPost } from "@/lib/teacher/types";
 import { Icon, type IconName } from "./Icon";
+import { RemindButton } from "./RemindButton";
 
 // Category → [label, chip background, chip/icon color] (prototype C()).
 const CATEGORY: Record<
@@ -29,7 +32,9 @@ const PRIORITY: Record<
 
 export function PostCard({ post }: { post: TeacherPost }) {
   const [label, bg, fg, icon] = CATEGORY[post.category];
-  const pct = Math.round((post.read / post.total) * 100);
+  const pct = post.total ? Math.round((post.read / post.total) * 100) : 0;
+  const unread = post.total - post.read;
+  const cs = post.consentSummary;
 
   return (
     <article className="tp-card flex flex-col gap-3 rounded-[22px] border-2 border-[#ECEEF3] bg-white p-4 sm:flex-row sm:items-center sm:gap-3.5">
@@ -89,7 +94,55 @@ export function PostCard({ post }: { post: TeacherPost }) {
             }}
           />
         </span>
+        {unread > 0 && (
+          <RemindButton messageId={post.id} unreadCount={unread} />
+        )}
+        {cs && (
+          <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-black">
+            <span className="rounded-full bg-[#E2F7EA] px-2.5 py-1 text-[#047857]">
+              {cs.approved} benarkan
+            </span>
+            <span className="rounded-full bg-[#FFE4DE] px-2.5 py-1 text-[#B42318]">
+              {cs.denied} tidak benarkan
+            </span>
+            <span className="rounded-full bg-[#FFF2D1] px-2.5 py-1 text-[#8A4B08]">
+              {cs.pending} belum jawab
+            </span>
+          </span>
+        )}
       </span>
+      {cs && cs.rows.length > 0 && (
+        <details className="w-full rounded-xl bg-[#F8F7FC] p-3 text-sm">
+          <summary className="cursor-pointer font-black text-[#6D28D9]">
+            Jawapan borang kebenaran
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {cs.rows.map((r, i) => (
+              <li key={`${r.childName}-${i}`} className="flex flex-wrap items-center gap-2">
+                <span className="font-extrabold text-[#1F2937]">{r.childName}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-black ${
+                    r.response === "Saya benarkan"
+                      ? "bg-[#E2F7EA] text-[#047857]"
+                      : "bg-[#FFE4DE] text-[#B42318]"
+                  }`}
+                >
+                  {r.response}
+                </span>
+                <span className="text-xs font-bold text-[#5B6475]">
+                  {r.parentName} ·{" "}
+                  {new Date(r.signedAt).toLocaleString("ms-MY", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </article>
   );
 }

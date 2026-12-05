@@ -1,14 +1,152 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   ParentPageShell,
   ParentCard,
   EmptyState,
 } from "../components/ParentPageShell";
+import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
+
+interface ConsentForm {
+  id: string;
+  title: string;
+  message_id: string | null;
+}
+
+interface ChildRow {
+  id: string;
+  full_name: string;
+}
+
+interface ResponseRow {
+  id: string;
+  form_id: string;
+  child_id: string;
+  response: string;
+}
 
 export default function ConsentPage() {
   const { t } = useLanguage();
+  const supabase = createClient();
+  const [forms, setForms] = useState<ConsentForm[]>([]);
+  const [children, setChildren] = useState<ChildRow[]>([]);
+  const [responses, setResponses] = useState<ResponseRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Per-form, per-child answer dialog state.
+  const [answering, setAnswering] = useState<{ form: ConsentForm; child: ChildRow } | null>(null);
+  const [parentName, setParentName] = useState("");
+  const [parentPhone, setParentPhone] = useState("");
+  const [signaturePath, setSignaturePath] = useState("");
+
+  useEffect(() => {
+    async function load() {
+      setLoading(true);
+      setError(null);
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        setError("Sila log masuk.");
+        setLoading(false);
+        return;
+      }
+
+      const { data: links } = await supabase
+        .from("parent_children")
+        .select("child_id")
+        .eq("parent_id", user.id);
+
+      const childIds = (links ?? []).map((l) => l.child_id);
+
+      let kids: ChildRow[] = [];
+      if (childIds.length > 0) {
+        const { data: kidsData, error: kidsError } = await supabase
+          .from("children")
+          .select("id, full_name")
+          .in("id", childIds);
+        if (kidsError) {
+          setError(kidsError.message);
+          setLoading(false);
+          return;
+        }
+        kids = kidsData ?? [];
+      }
+      setChildren(kids);
+
+      const { data: formRows, error: formError } = await supabase
+        .from("consent_forms")
+        .select("id, title, message_id")
+        .order("created_at", { ascending: false });
+
+      if (formError) {
+        setError(formError.message);
+        setLoading(false);
+        return;
+      }
+      setForms(formRows ?? []);
+
+      const { data: respRows, error: respError } = await supabase
+        .from("consent_responses")
+        .select("id, form_id, child_id, response")
+        .eq("parent_id", user.id);
+
+      if (respError) setError(respError.message);
+      setResponses(respRows ?? []);
+      setLoading(false);
+    }
+
+    load();
+  }, [supabase]);
+
+  const respondedKey = (formId: string, childId: string) => `${formId}:${childId}`;
+  const responseMap = new Map(
+    responses.map((r) => [respondedKey(r.form_id, r.child_id), r.response])
+  );
+
+  const pending = forms.filter((f) =>
+    children.some((c) => !responseMap.has(respondedKey(f.id, c.id)))
+  ).length;
+  const approved = responses.filter((r) => r.response === "Saya benarkan").length;
+  const denied = responses.filter((r) => r.response === "Tidak benarkan").length;
+
+  async function submitResponse(response: "Saya benarkan" | "Tidak benarkan") {
+    if (!answering) return;
+    setBusyId(answering.form.id);
+    const { error } = await supabase.from("consent_responses").insert({
+      form_id: answering.form.id,
+      child_id: answering.child.id,
+      parent_id: (await supabase.auth.getUser()).data.user?.id,
+      response,
+      parent_name: parentName.trim(),
+      parent_phone: parentPhone.trim(),
+      signature_path: signaturePath.trim() || null,
+    });
+
+    setBusyId(null);
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    setResponses((prev) => [
+      ...prev,
+      {
+        id: `local-${Date.now()}`,
+        form_id: answering.form.id,
+        child_id: answering.child.id,
+        response,
+      },
+    ]);
+    setAnswering(null);
+    setParentName("");
+    setParentPhone("");
+    setSignaturePath("");
+  }
 
   return (
     <ParentPageShell
@@ -17,38 +155,150 @@ export default function ConsentPage() {
     >
       <div className="grid gap-5 md:grid-cols-3">
         <ParentCard title={t("pendingAction")}>
-          <p className="text-3xl font-extrabold text-[#D97706]">
-            --
-          </p>
-          <p className="text-sm text-[#64748B]">
-            {t("formsNotAnswered")}
-          </p>
+          <p className="text-3xl font-extrabold text-[#D97706]">{pending}</p>
+          <p className="text-sm text-[#64748B]">{t("formsNotAnswered")}</p>
         </ParentCard>
 
         <ParentCard title={t("approved")}>
-          <p className="text-3xl font-extrabold text-[#278052]">
-            --
-          </p>
-          <p className="text-sm text-[#64748B]">
-            {t("formsAgreed")}
-          </p>
+          <p className="text-3xl font-extrabold text-[#278052]">{approved}</p>
+          <p className="text-sm text-[#64748B]">{t("formsAgreed")}</p>
         </ParentCard>
 
         <ParentCard title={t("notAgreed")}>
-          <p className="text-3xl font-extrabold text-[#DC5555]">
-            --
-          </p>
-          <p className="text-sm text-[#64748B]">
-            {t("formsNotAgreed")}
-          </p>
+          <p className="text-3xl font-extrabold text-[#DC5555]">{denied}</p>
+          <p className="text-sm text-[#64748B]">{t("formsNotAgreed")}</p>
         </ParentCard>
       </div>
 
       <div className="mt-5">
         <ParentCard title={t("formsList")}>
-          <EmptyState text={t("noConsentForms")} />
+          {loading ? (
+            <p className="text-sm text-gray-500">Sedang memuatkan…</p>
+          ) : error ? (
+            <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">{error}</p>
+          ) : forms.length === 0 ? (
+            <EmptyState text={t("noConsentForms")} />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {forms.map((form) => (
+                <li
+                  key={form.id}
+                  className="rounded-xl border border-[#E9E5F2] bg-white p-4"
+                >
+                  <p className="m-0 text-sm font-extrabold text-[#1F2937]">{form.title}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {children.map((child) => {
+                      const resp = responseMap.get(respondedKey(form.id, child.id));
+                      return (
+                        <div
+                          key={child.id}
+                          className="flex items-center gap-2 rounded-lg bg-[#F8F5FF] px-3 py-2"
+                        >
+                          <span className="text-xs font-extrabold text-[#3B1A78]">
+                            {child.full_name}
+                          </span>
+                          {resp ? (
+                            <span
+                              className={`text-xs font-black ${
+                                resp === "Saya benarkan"
+                                  ? "text-[#047857]"
+                                  : "text-[#B42318]"
+                              }`}
+                            >
+                              {resp}
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => setAnswering({ form, child })}
+                              className="rounded-lg bg-[#6D28D9] px-3 py-1.5 text-xs font-black text-white hover:bg-[#5B21B6]"
+                            >
+              Jawab
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </ParentCard>
       </div>
+
+      {answering && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#1F2937]/50 p-4"
+          onClick={() => setAnswering(null)}
+        >
+          <div
+            className="flex w-full max-w-[440px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <h2 className="m-0 text-xl font-black text-[#1F2937]">
+              {answering.form.title}
+            </h2>
+            <p className="m-0 text-sm font-bold text-[#6B6480]">
+              Untuk: {answering.child.full_name}
+            </p>
+
+            <label className="flex flex-col gap-1.5 text-sm font-black">
+              Nama penuh
+              <input
+                value={parentName}
+                onChange={(e) => setParentName(e.target.value)}
+                className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-black">
+              No. telefon
+              <input
+                value={parentPhone}
+                onChange={(e) => setParentPhone(e.target.value)}
+                className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-black">
+              Tandatangan (nama penuh sebagai tandatangan)
+              <input
+                value={signaturePath}
+                onChange={(e) => setSignaturePath(e.target.value)}
+                placeholder="Taip nama penuh"
+                className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
+              />
+            </label>
+
+            {error && (
+              <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>
+            )}
+
+            <div className="flex gap-2.5">
+              <button
+                onClick={() => submitResponse("Saya benarkan")}
+                disabled={busyId !== null || parentName.trim() === ""}
+                className="h-12 flex-1 rounded-xl bg-[#047857] text-sm font-black text-white disabled:opacity-40"
+              >
+                Saya benarkan
+              </button>
+              <button
+                onClick={() => submitResponse("Tidak benarkan")}
+                disabled={busyId !== null || parentName.trim() === ""}
+                className="h-12 flex-1 rounded-xl bg-[#B42318] text-sm font-black text-white disabled:opacity-40"
+              >
+                Tidak benarkan
+              </button>
+            </div>
+            <button
+              onClick={() => setAnswering(null)}
+              className="h-10 rounded-xl border-2 border-[#ECEEF3] text-sm font-black text-[#374151]"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      )}
     </ParentPageShell>
   );
 }

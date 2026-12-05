@@ -1,14 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useLang } from "@/i18n/LanguageProvider";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
-import { auth, type Role, type Session, type SessionChild } from "@/services/auth";
+import { sendOtp, verifyOtp, type Role, type Session } from "@/services/auth";
 import {
-  CHILD_LINK_CODES,
-  DEMO_PARENT,
-  DEMO_TEACHER,
-  MOCK_SCHOOL,
   TEACHER_CLASSES,
   TEACHER_ROLES,
 } from "@/mock/data";
@@ -45,9 +41,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [children, setChildren] = useState<SessionChild[]>([]);
-  const [childCode, setChildCode] = useState("");
-  const [childError, setChildError] = useState<string | null>(null);
   const [schoolCode, setSchoolCode] = useState("");
   const [teacherType, setTeacherType] = useState<"class" | "subject" | "cca">("class");
   const [classes, setClasses] = useState<string[]>([]);
@@ -79,20 +72,15 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     if (step === "otp" && resendIn === 0) setResendIn(45);
   }, [step, resendIn]);
 
-  const devToast = useCallback(
-    (code: string) => {
-      if (import.meta.env?.DEV) showToast(`DEV OTP: ${code}`);
-    },
-    [showToast],
-  );
-
-  const startOtp = async (purpose: "signup" | "login") => {
+  const startOtp = async () => {
     setBusy(true);
     setOtp("");
     setOtpError(null);
     try {
-      await auth.sendOtp(email, purpose, devToast);
+      await sendOtp(email);
       setStep("otp");
+    } catch (err) {
+      showToast((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -100,15 +88,9 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
 
   const validateDetails = (): boolean => {
     const e: Record<string, string> = {};
-    if (name.trim().length <= 2) e.name = t.errorName;
+    if (mode === "signup" && name.trim().length <= 2) e.name = t.errorName;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = t.errorEmail;
-    if (mode === "signup" && activeRole === "parent") {
-      if (phone.replace(/\D/g, "").length < 9) e.phone = t.errorPhone;
-      if (children.length === 0) e.children = t.errorChild;
-      if (!consent) e.consent = t.errorConsent;
-    }
     if (mode === "signup" && activeRole === "teacher") {
-      if (schoolCode !== MOCK_SCHOOL.code) e.schoolCode = t.errorSchoolCode;
       if (classes.length === 0) e.classes = t.errorChild;
       if (!consent) e.consent = t.errorConsent;
     }
@@ -118,140 +100,68 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
 
   const submitDetails = async () => {
     if (!validateDetails()) return;
-    // duplicate check happens server-side in the real backend; here at OTP stage
-    await startOtp(mode === "signup" ? "signup" : "login");
+    await startOtp();
   };
 
-  const finishSignup = async () => {
-    setBusy(true);
-    try {
-      const s = await auth.register(
-        activeRole === "parent"
-          ? {
-              role: "parent",
-              name: name.trim(),
-              email,
-              phone,
-              children,
-            }
-          : {
-              role: "teacher",
-              name: name.trim(),
-              email,
-              schoolCode,
-              teacherType,
-              classes,
-            },
-      );
-      setSession(s);
-      refresh();
-      setStep("success");
-    } catch (err) {
-      const code = (err as { code?: string }).code;
-      if (code === "duplicate-email") {
-        setErrors({
-          email:
-            activeRole === "parent"
-              ? t.errorDuplicate(email)
-              : t.errorDuplicateTeacher(email),
-        });
-        setStep("details");
-      }
-    } finally {
+  // After OTP verification the Supabase session exists; read the profile
+  // (the handle_new_user trigger created it on signup) and finish.
+  const finishAuth = async () => {
+    const { createClient } = await import("@/lib/supabase/client");
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      setOtpError(t.otpErrorWrong);
       setBusy(false);
+      return;
     }
-  };
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role, full_name")
+      .eq("id", user.id)
+      .single();
 
-  const finishLogin = async () => {
-    setBusy(true);
-    try {
-      const s = await auth.login(email, activeRole);
-      setSession(s);
-      refresh();
-      setStep("success");
-    } catch (err) {
-      const code = (err as { code?: string }).code;
-      if (code === "account-not-found") {
-        setOtpError(
-          `${t.loginNotFound}: ${t.loginNotFoundText(
-            activeRole === "parent" ? t.parent.toLowerCase() : t.teacher.toLowerCase(),
-          )}`,
-        );
-        setStep("details");
-      }
-    } finally {
-      setBusy(false);
-    }
+    setSession({
+      userId: user.id,
+      email: user.email ?? email,
+      name: profile?.full_name ?? name,
+      role: (profile?.role as Role | undefined) ?? activeRole,
+    });
+    refresh();
+    setStep("success");
+    setBusy(false);
   };
 
   const verify = async (code: string) => {
     setOtpError(null);
     setBusy(true);
     try {
-      await auth.verifyOtp(email, code);
-      if (mode === "signup") await finishSignup();
-      else await finishLogin();
+      await verifyOtp(
+        email,
+        code,
+        mode === "signup"
+          ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
+          : undefined,
+      );
+      await finishAuth();
     } catch (err) {
-      const e = err as { code?: string };
-      setOtp(
-        e.code === "wrong-code" ? "" : otp,
-      );
-      setOtpError(
-        e.code === "expired-code"
-          ? t.otpErrorExpired
-          : e.code === "max-attempts"
-            ? t.otpErrorMaxAttempts
-            : t.otpErrorWrong,
-      );
+      setOtp("");
+      showToast((err as Error).message);
+      setOtpError(t.otpErrorWrong);
     } finally {
       setBusy(false);
     }
   };
 
-  const addChildCode = () => {
-    const code = childCode.trim().toUpperCase();
-    const child = CHILD_LINK_CODES[code];
-    if (!child) {
-      setChildError(t.errorSchoolCode);
-      return;
-    }
-    setChildError(null);
-    if (!children.some((c) => c.id === child.id)) {
-      setChildren((c) => [...c, child]);
-    }
-    setChildCode("");
-  };
-
-  const fillDemo = () => {
-    if (activeRole === "parent") {
-      setName(DEMO_PARENT.name);
-      setPhone(DEMO_PARENT.phone);
-      setEmail(mode === "login" ? DEMO_PARENT.email : email || "");
-      setChildren(DEMO_PARENT.children);
-    } else {
-      setName(DEMO_TEACHER.name);
-      setSchoolCode(MOCK_SCHOOL.code);
-      setTeacherType("class");
-      setClasses(DEMO_TEACHER.classes);
-      setEmail(mode === "login" ? DEMO_TEACHER.email : email || "");
-    }
-    setConsent(true);
-    setErrors({});
-  };
-
   const headerCls = stepColors[activeRole];
   const stepNumber = step === "details" ? 1 : step === "otp" ? 2 : 3;
   const valid =
-    name.trim().length > 2 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
     (mode === "login" ||
       (activeRole === "parent"
-        ? phone.replace(/\D/g, "").length >= 9 &&
-          children.length > 0 &&
-          consent
-        : schoolCode === MOCK_SCHOOL.code &&
-          classes.length > 0 &&
-          consent));
+        ? true
+        : classes.length > 0 && consent));
 
   const roleHeader =
     step === "role"
@@ -283,11 +193,11 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setLang(lang === "bm" ? "en" : "bm")}
+            onClick={() => setLang(lang === "ms" ? "en" : "ms")}
             className="rounded-pill border-2 border-current/30 px-3 py-1 text-sm font-extrabold"
             aria-label={t.language}
           >
-            {lang === "bm" ? "BM / EN" : "EN / BM"}
+            {lang === "ms" ? "BM / EN" : "EN / BM"}
           </button>
           <button
             onClick={onClose}
@@ -341,16 +251,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               submitDetails();
             }}
           >
-            {mode === "signup" && (
-              <button
-                type="button"
-                onClick={fillDemo}
-                className="rounded-input border-2 border-dashed border-line px-4 py-2 text-sm font-extrabold text-muted hover:bg-soft"
-              >
-                ✨ {t.authDemoFill}
-              </button>
-            )}
-
             <Field label={t.fullName} error={errors.name}>
               <input
                 className={inputClass}
@@ -385,88 +285,8 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               </span>
             </Field>
 
-            {activeRole === "parent" && (
-              <>
-                <Field label={t.mobileNumber} error={errors.phone}>
-                  <input
-                    className={inputClass}
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    autoComplete="tel"
-                    placeholder="012-345 6789"
-                    required
-                  />
-                </Field>
-
-                <Field label={t.childLinkCode}>
-                  <div className="flex gap-2">
-                    <input
-                      className={inputClass}
-                      value={childCode}
-                      onChange={(e) => setChildCode(e.target.value)}
-                      placeholder="SKTC-1A-024"
-                    />
-                    <button
-                      type="button"
-                      onClick={addChildCode}
-                      className="btn-chunky shrink-0 rounded-input bg-btn px-5 font-extrabold text-white"
-                      style={{ boxShadow: "0 4px 0 #1a47b0" }}
-                    >
-                      {t.addChild}
-                    </button>
-                  </div>
-                  {childError && (
-                    <span role="alert" className="mt-1 block text-sm font-bold text-red-500">
-                      {childError}
-                    </span>
-                  )}
-                  <span className="mt-1 block text-xs font-semibold text-muted">
-                    {t.childCodeHint}
-                  </span>
-                </Field>
-
-                {children.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {children.map((c) => (
-                      <span
-                        key={c.id}
-                        className="animate-pop-in flex items-center gap-2 rounded-pill bg-parent-light px-4 py-2 text-sm font-extrabold text-parent-text"
-                      >
-                        {t.childChip(c.name, c.className)}
-                        <button
-                          type="button"
-                          aria-label={`${t.close} ${c.name}`}
-                          onClick={() =>
-                            setChildren((list) => list.filter((x) => x.id !== c.id))
-                          }
-                          className="font-extrabold"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-
             {activeRole === "teacher" && mode === "signup" && (
               <>
-                <Field label={t.schoolCode} error={errors.schoolCode}>
-                  <input
-                    className={inputClass}
-                    value={schoolCode}
-                    onChange={(e) => setSchoolCode(e.target.value.toUpperCase())}
-                    placeholder={MOCK_SCHOOL.code}
-                  />
-                  {schoolCode === MOCK_SCHOOL.code && (
-                    <span className="animate-pop-in mt-2 inline-block rounded-pill bg-success-light px-4 py-1.5 text-sm font-extrabold text-success">
-                      {t.schoolVerified}
-                    </span>
-                  )}
-                </Field>
-
                 <Field label={t.teacherRoleLabel}>
                   <div className="flex flex-wrap gap-2">
                     {TEACHER_ROLES.map((r, i) => {
@@ -578,32 +398,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                 </>
               )}
             </p>
-
-            {mode === "login" && (
-              <div className="grid gap-2 border-t-2 border-line-soft pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setName(DEMO_PARENT.name);
-                    setEmail(DEMO_PARENT.email);
-                    setPhone(DEMO_PARENT.phone);
-                  }}
-                  className="rounded-pill bg-parent-light px-4 py-2 text-sm font-extrabold text-parent-text hover:brightness-95"
-                >
-                  {t.loginDemo}: {t.parent} — Puan Aminah
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setName(DEMO_TEACHER.name);
-                    setEmail(DEMO_TEACHER.email);
-                  }}
-                  className="rounded-pill bg-teacher-light px-4 py-2 text-sm font-extrabold text-teacher-text hover:brightness-95"
-                >
-                  {t.loginDemo}: {t.teacher} — Cikgu Nurul
-                </button>
-              </div>
-            )}
           </form>
         )}
 
@@ -631,16 +425,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                 <Spinner /> {t.loading}
               </p>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setOtp("482915");
-                verify("482915");
-              }}
-              className="mx-auto rounded-input border-2 border-dashed border-line px-4 py-2 text-sm font-extrabold text-muted hover:bg-soft"
-            >
-              ✨ {t.otpDemoFill}
-            </button>
             <div className="flex items-center justify-between gap-3">
               <ChunkyButton
                 color="ghost"
@@ -658,7 +442,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                   type="button"
                   className="text-sm font-extrabold text-primary underline"
                   onClick={async () => {
-                    await auth.sendOtp(email, mode === "signup" ? "signup" : "login", devToast);
+                    await sendOtp(email);
                     setResendIn(45);
                     setOtp("");
                     showToast(t.otpResentToast);
@@ -687,24 +471,12 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               ✓
             </div>
             <h3 className="text-2xl font-extrabold">
-              {t.successTitle(session.name.split(" ")[0])}
+              {t.successTitle(session.name.split(" ")[0] || "…")}
             </h3>
             <p className="font-semibold text-muted">{t.successText}</p>
-            {session.children && (
-              <div className="flex flex-wrap justify-center gap-2">
-                {session.children.map((c) => (
-                  <span
-                    key={c.id}
-                    className="animate-pop-in rounded-pill bg-parent-light px-4 py-2 text-sm font-extrabold text-parent-text"
-                  >
-                    {t.childChip(c.name, c.className)}
-                  </span>
-                ))}
-              </div>
-            )}
-            {session.teacher && (
+            {session.role === "teacher" && (
               <span className="animate-pop-in rounded-pill bg-teacher-light px-4 py-2 text-sm font-extrabold text-teacher-text">
-                {t.teacherChip(session.teacher.classes[0])}
+                {t.teacherChip(classes[0] ?? "")}
               </span>
             )}
             <a

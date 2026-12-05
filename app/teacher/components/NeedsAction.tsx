@@ -1,35 +1,18 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import type { NeedsActionItem } from "@/lib/teacher/types";
-
-interface ReminderState {
-  /** Post ids the teacher has already nudged this session. */
-  sent: Set<string>;
-  /** Current toast message, cleared after a short delay. */
-  toast: string | null;
-}
+import { RemindButton } from "./RemindButton";
 
 export function NeedsAction({ items }: { items: NeedsActionItem[] }) {
-  const [state, setState] = useState<ReminderState>({
-    sent: new Set(),
-    toast: null,
-  });
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<string | null>(null);
 
-  const remind = useCallback((item: NeedsActionItem) => {
-    setState((prev) => {
-      if (prev.sent.has(item.postId)) return prev;
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-      toastTimer.current = setTimeout(() => {
-        setState((p) => ({ ...p, toast: null }));
-      }, 2600);
-      return {
-        sent: new Set(prev.sent).add(item.postId),
-        toast: `Peringatan dihantar kepada ${item.unreadCount} ibu bapa`,
-      };
-    });
-  }, []);
+  function remind(item: NeedsActionItem) {
+    setSent((prev) => new Set(prev).add(item.postId));
+    setToast(`Peringatan dihantar kepada ${item.unreadCount} ibu bapa`);
+    setTimeout(() => setToast(null), 2600);
+  }
 
   return (
     <div className="flex flex-col gap-3 rounded-[26px] bg-[#FFF7DB] p-4.5">
@@ -43,49 +26,40 @@ export function NeedsAction({ items }: { items: NeedsActionItem[] }) {
         </p>
       )}
 
-      {items.map((item) => {
-        const sent = state.sent.has(item.postId);
-        return (
-          <div
-            key={item.postId}
-            className="flex flex-col gap-2 rounded-2xl bg-white p-3"
-          >
-            <span className="text-sm font-black">{item.title}</span>
-            <span className="text-[13px] font-extrabold text-[#8A4B08]">
-              {item.unreadCount} ibu bapa belum baca
-            </span>
+      {items.map((item) => (
+        <div
+          key={item.postId}
+          className="flex flex-col gap-2 rounded-2xl bg-white p-3"
+        >
+          <span className="text-sm font-black">{item.title}</span>
+          <span className="text-[13px] font-extrabold text-[#8A4B08]">
+            {item.unreadCount} ibu bapa belum baca
+          </span>
+          {sent.has(item.postId) ? (
             <button
               type="button"
-              onClick={() => remind(item)}
-              disabled={sent}
-              aria-disabled={sent}
+              disabled
               className="h-9 self-start rounded-[10px] px-3.5 text-[13px] font-black"
-              style={
-                sent
-                  ? {
-                      background: "#E2F7EA",
-                      color: "#047857",
-                      border: "2px solid #A7E3C3",
-                    }
-                  : {
-                      background: "#1F2937",
-                      color: "#fff",
-                      border: "2px solid #1F2937",
-                    }
-              }
+              style={{ background: "#E2F7EA", color: "#047857", border: "2px solid #A7E3C3" }}
             >
-              {sent ? "Peringatan dihantar" : "Ingatkan sekarang"}
+              Peringatan dihantar
             </button>
-          </div>
-        );
-      })}
+          ) : (
+            <RemindButton
+              messageId={item.postId}
+              unreadCount={item.unreadCount}
+              onDone={() => remind(item)}
+            />
+          )}
+        </div>
+      ))}
 
-      {state.toast && (
+      {toast && (
         <div
           role="status"
           className="tp-in rounded-2xl bg-[#1F2937] px-4 py-3 text-sm font-extrabold text-white"
         >
-          {state.toast}
+          {toast}
         </div>
       )}
     </div>

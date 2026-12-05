@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useLang } from "@/i18n/LanguageProvider";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
 import type { AuthMode } from "@/components/auth/AuthModal";
 
@@ -29,7 +29,7 @@ export function LangToggle({ dark = false }: { dark?: boolean }) {
         dark ? "border-white/40 text-white" : "border-line text-ink"
       } hover:bg-white/10`}
     >
-      {lang === "bm" ? "BM" : "EN"}
+      {lang === "ms" ? "BM" : "EN"}
     </button>
   );
 }
@@ -464,10 +464,10 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm font-bold text-muted md:flex-row">
         <span>{t.footerRights}</span>
         <div className="flex gap-6">
-          <a href="#" className="underline hover:text-ink">
+          <a href="#privasi" className="underline hover:text-ink">
             {t.footerPrivacy}
           </a>
-          <a href="#" className="underline hover:text-ink">
+          <a href="mailto:admin@sktamanceria.edu.my" className="underline hover:text-ink">
             {t.footerContact}
           </a>
         </div>

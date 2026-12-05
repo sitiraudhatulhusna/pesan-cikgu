@@ -1,228 +1,59 @@
 "use client";
 
-import { DEMO_OTP } from "@/mock/data";
+import type { Session } from "./session";
 
-export type Role = "parent" | "teacher" | "admin";
+/**
+ * Supabase Auth (email OTP) wrapper.
+ * The signup flow sends the chosen role (parent | teacher) as user metadata
+ * so the `handle_new_user` trigger creates the matching profiles row.
+ * Replaces the old localStorage mock entirely.
+ */
 
-export interface SessionChild {
-  id: string;
-  name: string;
-  className: string;
+export type { Role, Session } from "./session";
+
+/** Sends a 6-digit login/signup code to the email (Supabase email OTP). */
+export async function sendOtp(email: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true },
+  });
+  if (error) throw error;
 }
 
-export interface Session {
-  userId: string;
-  name: string;
-  email: string;
-  role: Role;
-  schoolId: string;
-  children?: SessionChild[];
-  teacher?: { type: "class" | "subject" | "cca"; classes: string[] };
-}
+/**
+ * Verifies the OTP code. On signup, role/name metadata is attached so the
+ * DB trigger writes the profile row. Returns the Supabase session.
+ */
+export async function verifyOtp(
+  email: string,
+  code: string,
+  meta?: { role: "parent" | "teacher"; full_name: string },
+): Promise<boolean> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  // Signup metadata goes through updateUser after verification: verifyOtp's
+  // options don't accept a data payload, so we patch the metadata right after.
+  const { error } = await supabase.auth.verifyOtp({
+    email,
+    token: code,
+    type: "email",
+  });
+  if (error) throw error;
 
-export interface ParentSignup {
-  role: "parent";
-  name: string;
-  email: string;
-  phone: string;
-  children: SessionChild[];
-}
-
-export interface TeacherSignup {
-  role: "teacher";
-  name: string;
-  email: string;
-  schoolCode: string;
-  teacherType: "class" | "subject" | "cca";
-  classes: string[];
-}
-
-export type SignupData = ParentSignup | TeacherSignup;
-
-export interface AuthError extends Error {
-  code:
-    | "duplicate-email"
-    | "account-not-found"
-    | "wrong-code"
-    | "expired-code"
-    | "max-attempts";
-}
-
-const USERS_KEY = "pc-users";
-const SESSION_KEY = "pc-session";
-const OTP_KEY = "pc-otp";
-
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-const authError = (code: AuthError["code"], message: string): AuthError =>
-  Object.assign(new Error(message), { code }) as AuthError;
-
-interface StoredUser extends Session {
-  phone?: string;
-}
-
-interface StoredOtp {
-  email: string;
-  purpose: "signup" | "login";
-  code: string;
-  expiresAt: number;
-  attempts: number;
-}
-
-function readUsers(): StoredUser[] {
-  if (typeof window === "undefined") return [];
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY) ?? "[]") as StoredUser[];
-  } catch {
-    return [];
-  }
-}
-
-function writeUsers(users: StoredUser[]) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-function readOtp(): StoredOtp | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return JSON.parse(localStorage.getItem(OTP_KEY) ?? "null") as StoredOtp | null;
-  } catch {
-    return null;
-  }
-}
-
-/** Seed demo accounts once so the demo login shortcuts always work. */
-function seedDemoUsers() {
-  const users = readUsers();
-  if (!users.some((u) => u.email === "aminah.yusof@gmail.com")) {
-    users.push({
-      userId: "demo-parent-1",
-      name: "Aminah binti Yusof",
-      email: "aminah.yusof@gmail.com",
-      role: "parent",
-      schoolId: "SKTC2026",
-      phone: "012-345 6789",
-      children: [
-        { id: "child-abu", name: "Abu Bakar", className: "1 Arif" },
-        { id: "child-siti", name: "Siti Aisyah", className: "4 Bestari" },
-      ],
+  if (meta) {
+    const { error: updateError } = await supabase.auth.updateUser({
+      data: { role: meta.role, full_name: meta.full_name },
     });
+    if (updateError) throw updateError;
   }
-  if (!users.some((u) => u.email === "nurul.huda@moe-dl.edu.my")) {
-    users.push({
-      userId: "demo-teacher-1",
-      name: "Nurul Huda binti Hassan",
-      email: "nurul.huda@moe-dl.edu.my",
-      role: "teacher",
-      schoolId: "SKTC2026",
-      teacher: { type: "class", classes: ["1 Arif"] },
-    });
-  }
-  writeUsers(users);
+  return true;
 }
 
-export const auth = {
-  /** Sends a 6-digit OTP. Logs it and exposes it via onDevOtp in dev mode. */
-  async sendOtp(
-    email: string,
-    purpose: "signup" | "login",
-    onDevOtp?: (code: string) => void,
-  ): Promise<{ expiresAt: number }> {
-    await delay(600);
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = Date.now() + 5 * 60 * 1000;
-    const otp: StoredOtp = { email, purpose, code, expiresAt, attempts: 0 };
-    localStorage.setItem(OTP_KEY, JSON.stringify(otp));
-    // The demo code always works alongside the generated one.
-    localStorage.setItem(
-      OTP_KEY + "-demo",
-      JSON.stringify({ ...otp, code: DEMO_OTP }),
-    );
-    console.log(`[Pesan Cikgu] OTP untuk ${email}: ${code}`);
-    if (onDevOtp) onDevOtp(code);
-    return { expiresAt };
-  },
-
-  async verifyOtp(email: string, code: string): Promise<boolean> {
-    await delay(400);
-    const stored = readOtp();
-    if (!stored || stored.email !== email) {
-      throw authError("wrong-code", "no otp");
-    }
-    if (stored.expiresAt < Date.now()) {
-      throw authError("expired-code", "expired");
-    }
-    if (stored.attempts >= 5) {
-      throw authError("max-attempts", "max attempts");
-    }
-    if (code !== stored.code && code !== DEMO_OTP) {
-      stored.attempts += 1;
-      localStorage.setItem(OTP_KEY, JSON.stringify(stored));
-      throw authError("wrong-code", "wrong code");
-    }
-    localStorage.removeItem(OTP_KEY);
-    localStorage.removeItem(OTP_KEY + "-demo");
-    return true;
-  },
-
-  async register(data: SignupData): Promise<Session> {
-    await delay(600);
-    seedDemoUsers();
-    const users = readUsers();
-    if (
-      users.some((u) => u.email === data.email && u.role === data.role)
-    ) {
-      throw authError("duplicate-email", "already registered");
-    }
-    const session: Session = {
-      userId: `user-${Date.now()}`,
-      name: data.name,
-      email: data.email,
-      role: data.role,
-      schoolId: "SKTC2026",
-      ...(data.role === "parent"
-        ? { children: data.children }
-        : {
-            teacher: {
-              type: (data as TeacherSignup).teacherType,
-              classes: (data as TeacherSignup).classes,
-            },
-          }),
-    };
-    users.push(session as StoredUser);
-    writeUsers(users);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    return session;
-  },
-
-  async login(email: string, role: Role): Promise<Session> {
-    await delay(600);
-    seedDemoUsers();
-    const user = readUsers().find(
-      (u) => u.email === email && u.role === role,
-    );
-    if (!user) {
-      throw authError("account-not-found", "not found");
-    }
-    const { phone: _phone, ...session } = user;
-    void _phone;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    return session;
-  },
-
-  getSession(): Session | null {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? (JSON.parse(raw) as Session) : null;
-    } catch {
-      return null;
-    }
-  },
-
-  logout(): void {
-    localStorage.removeItem(SESSION_KEY);
-  },
-};
-
-export type AuthService = typeof auth;
+/** Signs the user out (Supabase clears the session cookies). */
+export async function signOut(): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  await supabase.auth.signOut();
+}

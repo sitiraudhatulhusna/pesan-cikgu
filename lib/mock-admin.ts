@@ -1,4 +1,4 @@
-import type { SchoolClass, SchoolNotice } from "./types";
+import type { MessageCategory, SchoolClass, SchoolNotice } from "./types";
 
 // 12 kelas SK Taman Ceria – [kelas, guru, murid, ibu bapa berdaftar, % bacaan]
 export const SCHOOL_NAME = "SK Taman Ceria";
@@ -21,9 +21,9 @@ export const CLASSES: SchoolClass[] = [
 export const WEEK_LABEL = "Minggu 30 Nov – 4 Dis 2026";
 
 export const LATEST_NOTICES: SchoolNotice[] = [
-  { id: "n1", kind: "cuti", title: "Cuti Peristiwa: Isnin, 7 Disember", meta: "26 Nov · 94% dibaca" },
-  { id: "n2", kind: "acara", title: "Hari Sukan Tahunan, 12 Disember", meta: "20 Nov · 88% dibaca" },
-  { id: "n3", kind: "kecemasan", title: "Banjir kilat: murid pulang awal", meta: "4 Nov · 99% dibaca dalam 15 minit" },
+  { id: "n1", category: "Announcement", title: "Cuti Peristiwa: Isnin, 7 Disember", meta: "26 Nov · 94% dibaca" },
+  { id: "n2", category: "Event", title: "Hari Sukan Tahunan, 12 Disember", meta: "20 Nov · 88% dibaca" },
+  { id: "n3", category: "Announcement", title: "Banjir kilat: murid pulang awal", meta: "4 Nov · 99% dibaca dalam 15 minit" },
 ];
 
 export const READ_THRESHOLD = 75;

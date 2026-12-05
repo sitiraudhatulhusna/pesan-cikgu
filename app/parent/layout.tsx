@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Nunito, Baloo_2 } from "next/font/google";
 import { ParentSidebar } from "./components/ParentSidebar";
+import { requireRole } from "@/lib/auth/gate";
 import "./parent.css";
 
 const nunito = Nunito({
@@ -22,17 +24,32 @@ export const metadata: Metadata = {
   description: "Portal ibu bapa Pesan Cikgu",
 };
 
+function Gate() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-white">
+      <p className="text-sm font-extrabold text-[#5B6475]">Sedang memuat…</p>
+    </div>
+  );
+}
+
+async function ParentGate({ children }: { children: React.ReactNode }) {
+  await requireRole("parent");
+  return <>{children}</>;
+}
+
 export default function ParentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`${nunito.variable} ${baloo.variable} pp-scope flex min-h-screen flex-col lg:flex-row`}
-    >
-      <ParentSidebar />
-      {children}
-    </div>
+    <Suspense fallback={<Gate />}>
+      <div
+        className={`${nunito.variable} ${baloo.variable} pp-scope flex min-h-screen flex-col lg:flex-row`}
+      >
+        <ParentSidebar />
+        <ParentGate>{children}</ParentGate>
+      </div>
+    </Suspense>
   );
 }

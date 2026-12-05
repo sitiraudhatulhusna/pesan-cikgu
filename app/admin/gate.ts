@@ -9,8 +9,8 @@ export interface AdminProfile {
 
 /**
  * Loads the signed-in user's profile and enforces the admin role.
- * Redirects unauthenticated users to /login and non-admins to their
- * own portal home.
+ * Redirects unauthenticated users to the landing page (auth modal) and
+ * non-admins to their own portal.
  */
 export async function requireAdmin(): Promise<AdminProfile> {
   const supabase = await createClient();
@@ -18,7 +18,7 @@ export async function requireAdmin(): Promise<AdminProfile> {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) redirect("/");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -26,11 +26,11 @@ export async function requireAdmin(): Promise<AdminProfile> {
     .eq("id", user.id)
     .single();
 
-  if (!profile) redirect("/login");
+  if (!profile) redirect("/");
 
   if (profile.role !== "admin") {
-    if (profile.role === "teacher") redirect("/cikgu");
-    redirect("/"); // parents land on the parent portal
+    if (profile.role === "teacher") redirect("/teacher");
+    redirect("/parent"); // parents land on the parent portal
   }
 
   return profile;
@@ -69,7 +69,7 @@ export async function fetchAdminStats() {
     .select("*", { count: "exact", head: true });
 
   const { count: signaturesCount } = await supabase
-    .from("consent_signatures")
+    .from("consent_responses")
     .select("*", { count: "exact", head: true });
 
   const { data: reads } = await supabase
