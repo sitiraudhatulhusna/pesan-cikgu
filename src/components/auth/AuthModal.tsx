@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
-import { sendOtp, verifyOtp, type Role, type Session } from "@/services/auth";
+import { sendOtp, verifyOtp, ensureProfileName, type Role, type Session } from "@/services/auth";
 import {
   TEACHER_CLASSES,
   TEACHER_ROLES,
@@ -77,7 +77,14 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     setOtp("");
     setOtpError(null);
     try {
-      await sendOtp(email);
+      // Signup carries role + full_name so the handle_new_user trigger
+      // creates the right profiles row; login must not create users.
+      await sendOtp(
+        email,
+        mode === "signup"
+          ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
+          : undefined,
+      );
       setStep("otp");
     } catch (err) {
       showToast((err as Error).message);
@@ -137,13 +144,9 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     setOtpError(null);
     setBusy(true);
     try {
-      await verifyOtp(
-        email,
-        code,
-        mode === "signup"
-          ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
-          : undefined,
-      );
+      await verifyOtp(email, code);
+      // Backfill full_name for profiles created before metadata was sent.
+      if (mode === "signup") await ensureProfileName(name.trim());
       await finishAuth();
     } catch (err) {
       setOtp("");
@@ -442,7 +445,12 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                   type="button"
                   className="text-sm font-extrabold text-primary underline"
                   onClick={async () => {
-                    await sendOtp(email);
+                    await sendOtp(
+                      email,
+                      mode === "signup"
+                        ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
+                        : undefined,
+                    );
                     setResendIn(45);
                     setOtp("");
                     showToast(t.otpResentToast);

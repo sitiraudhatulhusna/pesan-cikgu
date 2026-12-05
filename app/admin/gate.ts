@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 export interface AdminProfile {
   id: string;
@@ -13,6 +14,7 @@ export interface AdminProfile {
  * non-admins to their own portal.
  */
 export async function requireAdmin(): Promise<AdminProfile> {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
@@ -44,6 +46,7 @@ export function unwrapTeacher(t: unknown): { full_name: string } | null {
 
 /** Server-side stats for the dashboard. Returns nulls when tables are missing. */
 export async function fetchAdminStats() {
+  await connection();
   const supabase = await createClient();
 
   const { data: classes } = await supabase

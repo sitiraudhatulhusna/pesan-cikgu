@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 export type PortalRole = "parent" | "teacher" | "admin";
 
@@ -17,6 +18,7 @@ export const portalPathFor = (role: PortalRole): string =>
  * wrong role → the user's own portal. Returns the profile on success.
  */
 export async function requireRole(role: PortalRole): Promise<PortalProfile> {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
