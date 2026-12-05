@@ -20,21 +20,36 @@ export async function requireAdmin(): Promise<AdminProfile> {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/");
+  console.log(`[AUTH-DEBUG][requireAdmin] user=${user ? `${user.id} <${user.email}>` : "null"}`);
+  if (!user) {
+    console.log(`[AUTH-DEBUG][requireAdmin] redirect "/" (no user)`);
+    redirect("/");
+  }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("id, full_name, role")
     .eq("id", user.id)
     .single();
 
-  if (!profile) redirect("/");
+  console.log(
+    `[AUTH-DEBUG][requireAdmin] profile=${profile ? `role=${profile.role} full_name=${JSON.stringify(profile.full_name)}` : "null"}${profileError ? ` error=${profileError.message}` : ""}`,
+  );
+  if (!profile) {
+    console.log(`[AUTH-DEBUG][requireAdmin] redirect "/" (no profile)`);
+    redirect("/");
+  }
 
   if (profile.role !== "admin") {
-    if (profile.role === "teacher") redirect("/teacher");
+    if (profile.role === "teacher") {
+      console.log(`[AUTH-DEBUG][requireAdmin] redirect "/teacher" (teacher)`);
+      redirect("/teacher");
+    }
+    console.log(`[AUTH-DEBUG][requireAdmin] redirect "/parent" (parent)`);
     redirect("/parent"); // parents land on the parent portal
   }
 
+  console.log(`[AUTH-DEBUG][requireAdmin] OK`);
   return profile;
 }
 
