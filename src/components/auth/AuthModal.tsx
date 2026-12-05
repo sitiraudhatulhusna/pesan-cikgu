@@ -40,8 +40,8 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   // details form
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [schoolCode, setSchoolCode] = useState("");
+  const [phone, setPhone] = useState(""); // eslint-disable-line @typescript-eslint/no-unused-vars -- kept for the parent form variant
+  const [schoolCode, setSchoolCode] = useState(""); // eslint-disable-line @typescript-eslint/no-unused-vars
   const [teacherType, setTeacherType] = useState<"class" | "subject" | "cca">("class");
   const [classes, setClasses] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);

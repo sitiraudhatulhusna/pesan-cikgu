@@ -1,6 +1,6 @@
 "use client";
 
-import type { Session } from "./session";
+export type { Session } from "./session";
 
 /**
  * Supabase Auth (email OTP) wrapper.
@@ -10,7 +10,7 @@ import type { Session } from "./session";
  * Replaces the old localStorage mock entirely.
  */
 
-export type { Role, Session } from "./session";
+export type { Role } from "./session";
 
 export interface SignupMeta {
   role: "parent" | "teacher";

@@ -40,7 +40,7 @@ export function Header({
   onAuth: (mode: AuthMode, role: null) => void;
 }) {
   const { t } = useLang();
-  const { session } = useAuth();
+  const { session, ready } = useAuth();
   const [open, setOpen] = useState(false);
 
   const nav = [
@@ -68,7 +68,7 @@ export function Header({
         </nav>
         <div className="hidden items-center gap-3 md:flex">
           <LangToggle />
-          {session ? (
+          {ready && session ? (
             <Link
               href={portalPath(session.role)}
               className="btn-chunky rounded-pill bg-parent px-5 py-2.5 font-extrabold text-parent-text"
@@ -76,7 +76,7 @@ export function Header({
             >
               {t.enterPortal}
             </Link>
-          ) : (
+          ) : ready ? (
             <>
               <button
                 onClick={() => onAuth("login", null)}
@@ -92,7 +92,7 @@ export function Header({
                 {t.register}
               </button>
             </>
-          )}
+          ) : null}
         </div>
         <button
           className="flex h-11 w-11 items-center justify-center rounded-input border-2 border-line text-xl md:hidden"
@@ -117,14 +117,14 @@ export function Header({
           ))}
           <div className="flex items-center gap-3 pt-2">
             <LangToggle />
-            {session ? (
+            {ready && session ? (
               <Link
                 href={portalPath(session.role)}
                 className="flex-1 rounded-pill bg-parent px-5 py-2.5 text-center font-extrabold text-parent-text"
               >
                 {t.enterPortal}
               </Link>
-            ) : (
+            ) : ready ? (
               <>
                 <button
                   onClick={() => {
@@ -145,7 +145,7 @@ export function Header({
                   {t.register}
                 </button>
               </>
-            )}
+            ) : null}
           </div>
         </div>
       )}
