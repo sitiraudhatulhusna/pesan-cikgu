@@ -123,17 +123,43 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       setBusy(false);
       return;
     }
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role, full_name")
       .eq("id", user.id)
       .single();
 
+    const profileRole = (profile?.role as Role | undefined) ?? activeRole;
+
+    // Admin login: only admins proceed. Anyone else stays signed in on their
+    // own portal (no sign-out) — tell them this is not the admin form.
+    if (activeRole === "admin") {
+      if (profileError || !profile) {
+        setOtp("");
+        setOtpError(t.loginAdminNotFound);
+        setBusy(false);
+        return;
+      }
+      if (profileRole !== "admin") {
+        setSession({
+          userId: user.id,
+          email: user.email ?? email,
+          name: profile.full_name ?? "",
+          role: profileRole,
+        });
+        refresh();
+        setOtp("");
+        setOtpError(t.loginNotAdmin);
+        setBusy(false);
+        return;
+      }
+    }
+
     setSession({
       userId: user.id,
       email: user.email ?? email,
       name: profile?.full_name ?? name,
-      role: (profile?.role as Role | undefined) ?? activeRole,
+      role: profileRole,
     });
     refresh();
     setStep("success");
@@ -235,12 +261,17 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               }}
             />
             {mode === "login" && (
-              <a
-                href="/admin"
+              <button
+                type="button"
                 className="mt-2 text-center text-sm font-extrabold text-primary underline"
+                onClick={() => {
+                  onSwitchMode("login", "admin");
+                  setStep("details");
+                  setEmail("");
+                }}
               >
                 {t.authAdminLink}
-              </a>
+              </button>
             )}
           </div>
         )}
@@ -254,15 +285,18 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               submitDetails();
             }}
           >
-            <Field label={t.fullName} error={errors.name}>
-              <input
-                className={inputClass}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                required
-              />
-            </Field>
+            {/* Admin login needs only the email — no name/consent fields. */}
+            {activeRole !== "admin" && (
+              <Field label={t.fullName} error={errors.name}>
+                <input
+                  className={inputClass}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  required
+                />
+              </Field>
+            )}
 
             <Field
               label={t.email}
@@ -492,7 +526,11 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               className="btn-chunky mt-2 inline-block rounded-pill bg-success px-8 py-3 font-extrabold text-white"
               style={{ boxShadow: "0 6px 0 #0b7a4e" }}
             >
-              {session.role === "parent" ? t.successParentBtn : t.successTeacherBtn}
+              {session.role === "parent"
+                ? t.successParentBtn
+                : session.role === "teacher"
+                  ? t.successTeacherBtn
+                  : t.successAdminBtn}
             </a>
           </div>
         )}
