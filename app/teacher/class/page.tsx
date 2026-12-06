@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { RosterTable } from "../components/RosterTable";
 import { ClassManager } from "./ClassManager";
 import {
@@ -27,6 +28,7 @@ function ClassSkeleton() {
 }
 
 async function ClassData() {
+  await connection();
   const [teacher, roster, avgRead, myClasses] = await Promise.all([
     getTeacher(),
     getClassRoster(),
