@@ -176,9 +176,12 @@ export const bm = {
   successText: "Akaun anda berjaya didaftar.",
   successParentBtn: "Masuk portal ibu bapa →",
   successTeacherBtn: "Masuk portal cikgu →",
+  successAdminBtn: "Masuk portal admin →",
   loginNotFound: "Akaun tidak dijumpai",
   loginNotFoundText: (role: string) =>
     `Tiada akaun ${role} dengan e-mel ini. Daftar dahulu.`,
+  loginAdminNotFound: "Akaun admin tidak dijumpai. Hubungi pentadbir sistem.",
+  loginNotAdmin: "Akaun ini bukan akaun admin sekolah.",
   loginDemo: "Log masuk demo",
   schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
   childChip: (name: string, cls: string) => `${name} · ${cls}`,

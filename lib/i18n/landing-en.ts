@@ -178,9 +178,12 @@ export const en: Dict = {
   successText: "Your account has been registered.",
   successParentBtn: "Enter the parent portal →",
   successTeacherBtn: "Enter the teacher portal →",
+  successAdminBtn: "Enter the admin portal →",
   loginNotFound: "Account not found",
   loginNotFoundText: (role: string) =>
     `No ${role} account with this email. Sign up first.`,
+  loginAdminNotFound: "Admin account not found. Contact the system administrator.",
+  loginNotAdmin: "This is not a school admin account.",
   loginDemo: "Demo log in",
   schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
   childChip: (name: string, cls: string) => `${name} · ${cls}`,

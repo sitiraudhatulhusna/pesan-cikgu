@@ -7,26 +7,36 @@ export function OtpInput({
   onChange,
   onComplete,
   disabled,
+  length = 6,
 }: {
   value: string;
   onChange: (v: string) => void;
   onComplete?: (v: string) => void;
   disabled?: boolean;
+  /** number of digits Supabase is configured to send (default 6) */
+  length?: number;
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
+  const digits = value.replace(/ /g, "");
+
   const setDigit = (i: number, digit: string) => {
-    const chars = value.padEnd(6, " ").split(" ");
+    const chars = value.padEnd(length, " ").split(" ");
     chars[i] = digit || " ";
     const next = chars.join("").trimEnd();
     onChange(next);
-    if (digit && i < 5) refs.current[i + 1]?.focus();
-    if (next.replace(/ /g, "").length === 6) onComplete?.(next.replace(/ /g, ""));
+    if (digit && i < length - 1) refs.current[i + 1]?.focus();
+    if (next.replace(/ /g, "").length === length)
+      onComplete?.(next.replace(/ /g, ""));
   };
 
   return (
-    <div className="flex justify-center gap-2" role="group" aria-label="Kod OTP 6 digit">
-      {Array.from({ length: 6 }, (_, i) => (
+    <div
+      className="flex justify-center gap-2"
+      role="group"
+      aria-label={`Kod OTP ${length} digit`}
+    >
+      {Array.from({ length }, (_, i) => (
         <input
           key={i}
           ref={(el) => {
@@ -40,7 +50,7 @@ export function OtpInput({
           aria-label={`Digit ${i + 1}`}
           value={value[i] ?? ""}
           className={`h-14 w-12 rounded-input border-2 text-center text-2xl font-extrabold focus:outline-none ${
-            value.replace(/ /g, "").length === 6
+            digits.length === length
               ? "border-success bg-success-light"
               : "border-line bg-white"
           } disabled:opacity-60`}
@@ -57,11 +67,12 @@ export function OtpInput({
             const pasted = e.clipboardData
               .getData("text")
               .replace(/\D/g, "")
-              .slice(0, 6);
+              .slice(0, length);
             if (pasted) {
               onChange(pasted);
-              if (pasted.length === 6) onComplete?.(pasted);
-              else refs.current[Math.min(pasted.length, 5)]?.focus();
+              if (pasted.length === length)
+                onComplete?.(pasted);
+              else refs.current[Math.min(pasted.length, length - 1)]?.focus();
             }
           }}
         />

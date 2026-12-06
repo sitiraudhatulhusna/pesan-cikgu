@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
 import type {
   ConsentStatusRow,
   ConsentSummary,
@@ -15,6 +16,7 @@ import type {
  */
 
 export async function getTeacher(): Promise<TeacherProfile> {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
@@ -48,6 +50,7 @@ export async function getTeacher(): Promise<TeacherProfile> {
 }
 
 export async function getMyPosts(): Promise<TeacherPost[]> {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
@@ -177,6 +180,7 @@ export async function getNeedsAction(): Promise<NeedsActionItem[]> {
 }
 
 export async function getWeeklySummary(): Promise<WeeklySummary> {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
-import { sendOtp, verifyOtp, type Role, type Session } from "@/services/auth";
+import { sendOtp, verifyOtp, ensureProfileName, type Role, type Session } from "@/services/auth";
 import {
   TEACHER_CLASSES,
   TEACHER_ROLES,
@@ -40,8 +40,8 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   // details form
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [schoolCode, setSchoolCode] = useState("");
+  const [phone, setPhone] = useState(""); // eslint-disable-line @typescript-eslint/no-unused-vars -- kept for the parent form variant
+  const [schoolCode, setSchoolCode] = useState(""); // eslint-disable-line @typescript-eslint/no-unused-vars
   const [teacherType, setTeacherType] = useState<"class" | "subject" | "cca">("class");
   const [classes, setClasses] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
@@ -77,7 +77,14 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     setOtp("");
     setOtpError(null);
     try {
-      await sendOtp(email);
+      // Signup carries role + full_name so the handle_new_user trigger
+      // creates the right profiles row; login must not create users.
+      await sendOtp(
+        email,
+        mode === "signup"
+          ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
+          : undefined,
+      );
       setStep("otp");
     } catch (err) {
       showToast((err as Error).message);
@@ -116,17 +123,43 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       setBusy(false);
       return;
     }
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role, full_name")
       .eq("id", user.id)
       .single();
 
+    const profileRole = (profile?.role as Role | undefined) ?? activeRole;
+
+    // Admin login: only admins proceed. Anyone else stays signed in on their
+    // own portal (no sign-out) — tell them this is not the admin form.
+    if (activeRole === "admin") {
+      if (profileError || !profile) {
+        setOtp("");
+        setOtpError(t.loginAdminNotFound);
+        setBusy(false);
+        return;
+      }
+      if (profileRole !== "admin") {
+        setSession({
+          userId: user.id,
+          email: user.email ?? email,
+          name: profile.full_name ?? "",
+          role: profileRole,
+        });
+        refresh();
+        setOtp("");
+        setOtpError(t.loginNotAdmin);
+        setBusy(false);
+        return;
+      }
+    }
+
     setSession({
       userId: user.id,
       email: user.email ?? email,
       name: profile?.full_name ?? name,
-      role: (profile?.role as Role | undefined) ?? activeRole,
+      role: profileRole,
     });
     refresh();
     setStep("success");
@@ -137,13 +170,9 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     setOtpError(null);
     setBusy(true);
     try {
-      await verifyOtp(
-        email,
-        code,
-        mode === "signup"
-          ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
-          : undefined,
-      );
+      await verifyOtp(email, code);
+      // Backfill full_name for profiles created before metadata was sent.
+      if (mode === "signup") await ensureProfileName(name.trim());
       await finishAuth();
     } catch (err) {
       setOtp("");
@@ -232,12 +261,17 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               }}
             />
             {mode === "login" && (
-              <a
-                href="/admin"
+              <button
+                type="button"
                 className="mt-2 text-center text-sm font-extrabold text-primary underline"
+                onClick={() => {
+                  onSwitchMode("login", "admin");
+                  setStep("details");
+                  setEmail("");
+                }}
               >
                 {t.authAdminLink}
-              </a>
+              </button>
             )}
           </div>
         )}
@@ -251,15 +285,18 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               submitDetails();
             }}
           >
-            <Field label={t.fullName} error={errors.name}>
-              <input
-                className={inputClass}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                required
-              />
-            </Field>
+            {/* Admin login needs only the email — no name/consent fields. */}
+            {activeRole !== "admin" && (
+              <Field label={t.fullName} error={errors.name}>
+                <input
+                  className={inputClass}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  required
+                />
+              </Field>
+            )}
 
             <Field
               label={t.email}
@@ -442,7 +479,12 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                   type="button"
                   className="text-sm font-extrabold text-primary underline"
                   onClick={async () => {
-                    await sendOtp(email);
+                    await sendOtp(
+                      email,
+                      mode === "signup"
+                        ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
+                        : undefined,
+                    );
                     setResendIn(45);
                     setOtp("");
                     showToast(t.otpResentToast);
@@ -484,7 +526,11 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               className="btn-chunky mt-2 inline-block rounded-pill bg-success px-8 py-3 font-extrabold text-white"
               style={{ boxShadow: "0 6px 0 #0b7a4e" }}
             >
-              {session.role === "parent" ? t.successParentBtn : t.successTeacherBtn}
+              {session.role === "parent"
+                ? t.successParentBtn
+                : session.role === "teacher"
+                  ? t.successTeacherBtn
+                  : t.successAdminBtn}
             </a>
           </div>
         )}
