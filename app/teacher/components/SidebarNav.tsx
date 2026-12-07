@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
-const NAV: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: "/teacher", label: "Papan pemuka", icon: "dashboard" },
-  { href: "/teacher/posts", label: "Pesanan saya", icon: "posts" },
-  { href: "/teacher/create", label: "Cipta pesanan", icon: "plus" },
-  { href: "/teacher/class", label: "Kelas saya", icon: "classroom" },
+const NAV: Array<{ href: string; labelKey: "tDashboard" | "tMyPosts" | "tCreate" | "tMyClass"; icon: IconName }> = [
+  { href: "/teacher", labelKey: "tDashboard", icon: "dashboard" },
+  { href: "/teacher/posts", labelKey: "tMyPosts", icon: "posts" },
+  { href: "/teacher/create", labelKey: "tCreate", icon: "plus" },
+  { href: "/teacher/class", labelKey: "tMyClass", icon: "classroom" },
 ];
 
 // Exact-match active state so /teacher/posts doesn't also match /teacher.
@@ -18,6 +19,7 @@ function isActive(pathname: string, href: string) {
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   return (
     <nav className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:overflow-visible">
@@ -36,7 +38,7 @@ export function SidebarNav() {
             }
           >
             <Icon name={item.icon} />
-            {item.label}
+            {t(item.labelKey)}
           </Link>
         );
       })}

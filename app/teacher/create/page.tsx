@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { MessageForm } from "../components/MessageForm";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 export default function CreateMessagePage() {
+  const { t } = useLanguage();
   const supabase = createClient();
   const [classId, setClassId] = useState<string | null>(null);
   const [className, setClassName] = useState<string>("");
@@ -34,9 +36,9 @@ export default function CreateMessagePage() {
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
-            {className ? `Kelas ${className}` : "Tiada kelas"}
+            {className ? `${t("tClassLabel")} ${className}` : t("tNoClass")}
           </div>
-          <h1 className="tp-heading m-0 text-3xl font-extrabold">Cipta pesanan</h1>
+          <h1 className="tp-heading m-0 text-3xl font-extrabold">{t("tCreate")}</h1>
         </div>
 
         <MessageForm mode="create" className={className} classId={classId} />
