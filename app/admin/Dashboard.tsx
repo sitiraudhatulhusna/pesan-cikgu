@@ -50,25 +50,38 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     ? Math.round(measured.reduce((a, c) => a + (c.readingRate ?? 0), 0) / measured.length)
     : null;
 
-  const kpis = [
+  // KPI cards: big number only; a smaller unit/label line; note at the bottom.
+  const kpis: {
+    label: string;
+    big: string | null; // null → render `text` in the smaller font instead
+    text?: string;
+    unit?: string;
+    note: string;
+  }[] = [
     {
       label: "Purata kadar bacaan",
-      value: avg === null ? "—" : `${avg}%`,
+      big: avg === null ? null : `${avg}`,
+      text: avg === null ? "Tiada data" : undefined,
+      unit: avg === null ? undefined : "%",
       note: avg === null ? "Belum ada pesanan" : "Purata semua kelas",
     },
     {
       label: "Ibu bapa berdaftar",
-      value: `${stats.parentCount} ibu bapa · ${stats.studentCount} murid`,
-      note: "Berdaftar melalui kod kelas",
+      big: String(stats.parentCount),
+      unit: `ibu bapa · ${stats.studentCount} murid`,
+      note: `${stats.parentsJoined} sudah sertai kelas`,
     },
     {
       label: "Borang ditandatangani",
-      value: stats.formsSignedPct === null ? "Tiada borang lagi" : `${stats.formsSignedPct}%`,
+      big: stats.formsSignedPct === null ? null : `${stats.formsSignedPct}`,
+      text: stats.formsSignedPct === null ? "Tiada borang" : undefined,
+      unit: stats.formsSignedPct === null ? undefined : "%",
       note: "Bulan ini",
     },
     {
       label: "Pesanan minggu ini",
-      value: String(stats.messagesThisWeek),
+      big: String(stats.messagesThisWeek),
+      unit: "pesanan",
       note: "Kelas + seluruh sekolah",
     },
   ];
@@ -127,7 +140,18 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
             className={`flex min-w-[200px] flex-1 flex-col gap-1.5 rounded-[22px] p-[18px] ${KPI_STYLES[i]}`}
           >
             <span className="text-sm font-extrabold">{k.label}</span>
-            <span className="font-heading text-4xl font-extrabold leading-[1.1]">{k.value}</span>
+            {k.big !== null ? (
+              <span className="flex items-baseline gap-1.5">
+                <span className="font-heading text-4xl font-extrabold leading-[1.1]">
+                  {k.big}
+                </span>
+                {k.unit && (
+                  <span className="text-[13px] font-extrabold leading-tight">{k.unit}</span>
+                )}
+              </span>
+            ) : (
+              <span className="font-heading text-xl font-extrabold leading-[1.2]">{k.text}</span>
+            )}
             <span className="text-[13px] font-extrabold">{k.note}</span>
           </div>
         ))}
@@ -211,7 +235,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
               low.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-2.5 rounded-2xl bg-white p-2.5 px-3"
+                  className="flex flex-col gap-2 rounded-2xl bg-white p-2.5 px-3"
                 >
                   <span className="flex flex-col">
                     <span className="text-[15px] font-black">
@@ -221,11 +245,12 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                   </span>
                   <button
                     onClick={() => remind(c)}
-                    className={`h-11 rounded-[10px] px-3 text-[13px] font-black transition active:scale-[0.98] ${
+                    className="h-11 w-full rounded-[10px] px-3 text-[13px] font-black transition active:scale-[0.98]"
+                    style={
                       reminded[c.id]
-                        ? "border-2 border-[#A7E3C3] bg-[#E2F7EA] text-[#047857]"
-                        : "border-2 border-[#1F2937] bg-[#1F2937] text-white"
-                    }`}
+                        ? { background: "#E2F7EA", color: "#047857", border: "2px solid #A7E3C3" }
+                        : { background: "#1F2937", color: "#fff", border: "2px solid #1F2937" }
+                    }
                   >
                     {reminded[c.id] ? "Dihantar" : "Ingatkan guru"}
                   </button>

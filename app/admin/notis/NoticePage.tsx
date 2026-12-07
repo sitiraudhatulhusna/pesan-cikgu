@@ -11,7 +11,13 @@ const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; a
   { key: "Announcement", priority: "urgent", label: "Kecemasan", active: "bg-[#FFE4DE] text-[#B42318] border-[#B42318]" },
 ];
 
-export function NoticePage() {
+export function NoticePage({
+  parentCount,
+  teacherCount,
+}: {
+  parentCount: number;
+  teacherCount: number;
+}) {
   const [selected, setSelected] = useState(KINDS[0]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -22,6 +28,7 @@ export function NoticePage() {
   const { addNotice } = useNotices();
 
   const isEmergency = selected.priority === "urgent";
+  const audienceLine = `Dihantar kepada ${parentCount} ibu bapa dan ${teacherCount} cikgu`;
 
   async function send() {
     setBusy(true);
@@ -72,7 +79,7 @@ export function NoticePage() {
       <div className="flex flex-col gap-[18px]">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
-            Dihantar kepada 680 ibu bapa dan 34 guru
+            {audienceLine}
           </div>
           <h1 className="mt-0.5 font-heading text-3xl font-black">Notis seluruh sekolah</h1>
         </div>
@@ -83,7 +90,7 @@ export function NoticePage() {
             </svg>
           </span>
           <h2 className="m-0 text-[22px] font-black text-[#065F46]">
-            Notis dihantar kepada 680 ibu bapa
+            {`Notis dihantar kepada ${parentCount} ibu bapa`}
           </h2>
           <p className="m-0 text-[15px] font-bold text-[#2F6B55]">
             &quot;{lastTitle}&quot; kini dipaparkan dalam feed setiap ibu bapa dan di Notis
@@ -112,7 +119,7 @@ export function NoticePage() {
     <div className="flex max-w-[720px] flex-col gap-[18px]">
       <div>
         <div className="text-sm font-extrabold text-[#5B6475]">
-          Dihantar kepada 680 ibu bapa dan 34 guru
+          {audienceLine}
         </div>
         <h1 className="mt-0.5 font-heading text-3xl font-black">Notis seluruh sekolah</h1>
       </div>
