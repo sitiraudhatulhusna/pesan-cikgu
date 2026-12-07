@@ -12,7 +12,7 @@ export function Logo({ className = "" }: { className?: string }) {
       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-xl text-white">
         💬
       </span>
-      <span className="font-heading text-xl font-extrabold text-ink">
+      <span className="font-heading text-lg font-extrabold text-ink sm:text-xl">
         Pesan Cikgu
       </span>
     </span>
@@ -94,14 +94,32 @@ export function Header({
             </>
           ) : null}
         </div>
-        <button
-          className="flex h-11 w-11 items-center justify-center rounded-input border-2 border-line text-xl md:hidden"
-          aria-label="Menu"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? "✕" : "☰"}
-        </button>
+        {/* Mobile/tablet: compact Log masuk / Masuk portal next to the hamburger. */}
+        <div className="flex items-center justify-end gap-2 md:hidden">
+          {ready && session ? (
+            <Link
+              href={portalPath(session.role)}
+              className="flex h-11 items-center justify-center rounded-[14px] border-2 border-[#E2E5EC] bg-white px-3.5 text-[15px] font-extrabold text-ink"
+            >
+              {t.enterPortal}
+            </Link>
+          ) : ready ? (
+            <button
+              onClick={() => onAuth("login", null)}
+              className="flex h-11 items-center justify-center rounded-[14px] border-2 border-[#E2E5EC] bg-white px-3.5 text-[15px] font-extrabold text-ink"
+            >
+              {t.login}
+            </button>
+          ) : null}
+          <button
+            className="flex h-11 w-11 items-center justify-center rounded-input border-2 border-line text-xl"
+            aria-label="Menu"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? "✕" : "☰"}
+          </button>
+        </div>
       </div>
       {open && (
         <div className="animate-pop-in grid gap-3 border-t border-line-soft px-4 py-4 md:hidden">
