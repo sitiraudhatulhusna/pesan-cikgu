@@ -60,6 +60,7 @@ export async function getMyPosts(): Promise<TeacherPost[]> {
     .from("messages")
     .select("id, category, title, deadline, created_at, priority")
     .eq("sender_id", user?.id ?? "")
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(20);
 
@@ -192,6 +193,7 @@ export async function getWeeklySummary(): Promise<WeeklySummary> {
     .from("messages")
     .select("*", { count: "exact", head: true })
     .eq("sender_id", user?.id ?? "")
+    .is("deleted_at", null)
     .gte("created_at", weekAgo);
 
   // Real consent figures: responses received vs children in the teacher's classes.

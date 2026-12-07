@@ -20,6 +20,7 @@ interface ParentMessage {
   created_at: string;
   sender_id: string;
   reminded_at: string | null;
+  updated_at: string | null;
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
@@ -35,6 +36,7 @@ export default function MessagesPage() {
   const supabase = createClient();
   const [messages, setMessages] = useState<ParentMessage[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [readAtMap, setReadAtMap] = useState<Map<string, string | null>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [children, setChildren] = useState<{ id: string; full_name: string }[]>([]);
@@ -87,8 +89,9 @@ export default function MessagesPage() {
       const { data: msgs, error: msgError } = await supabase
         .from("messages")
         .select(
-          "id, category, priority, title, body, deadline, audience, created_at, sender_id, reminded_at"
+          "id, category, priority, title, body, deadline, audience, created_at, sender_id, reminded_at, updated_at"
         )
+        .is("deleted_at", null)
         .or(
           `audience.eq.sekolah${
             classIdList.length ? `,class_id.in.(${classIdList.join(",")})` : ""
@@ -105,13 +108,19 @@ export default function MessagesPage() {
 
       setMessages((msgs as ParentMessage[]) ?? []);
 
-      // Reads recorded by this parent.
+      // Reads recorded by this parent (with timestamps, so edited messages
+      // after a read can show the "DIKEMAS KINI" badge).
       const { data: reads } = await supabase
         .from("message_reads")
-        .select("message_id")
+        .select("message_id, read_at")
         .eq("reader_id", user.id);
 
       setReadIds(new Set((reads ?? []).map((r) => r.message_id)));
+      setReadAtMap(
+        new Map(
+          (reads ?? []).map((r) => [r.message_id, r.read_at as string | null]),
+        ),
+      );
       setLoading(false);
     }
 
@@ -250,8 +259,16 @@ export default function MessagesPage() {
                   <p className="m-0 text-sm font-extrabold text-[#1F2937]">{m.title}</p>
                   <p className="m-0 text-sm text-[#4B5563]">{m.body}</p>
                   {readIds.has(m.id) ? (
-                    <span className="self-start rounded-xl bg-[#E2F7EA] px-4 py-2 text-xs font-black text-[#047857]">
-                      ✓ Dah baca
+                    <span className="flex flex-wrap items-center gap-2 self-start">
+                      <span className="rounded-xl bg-[#E2F7EA] px-4 py-2 text-xs font-black text-[#047857]">
+                        ✓ Dah baca
+                      </span>
+                      {m.updated_at &&
+                        m.updated_at > (readAtMap.get(m.id) ?? "") && (
+                          <span className="rounded-xl bg-[#FFF7DB] px-3 py-2 text-xs font-black text-[#8A4B08]">
+                            DIKEMAS KINI
+                          </span>
+                        )}
                     </span>
                   ) : (
                     <div className="flex flex-wrap gap-2">

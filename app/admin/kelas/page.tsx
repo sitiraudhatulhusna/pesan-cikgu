@@ -41,7 +41,8 @@ async function ClassesData() {
 
   const { data: messages } = await supabase
     .from("messages")
-    .select("id, class_id, audience");
+    .select("id, class_id, audience")
+    .is("deleted_at", null);
 
   const { data: reads } = await supabase
     .from("message_reads")

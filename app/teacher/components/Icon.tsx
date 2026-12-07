@@ -13,6 +13,9 @@ const PATHS = {
   evt: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z",
   pay: "M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l3-4h10l2 4M16 13h2",
   con: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  edit: "M4 20h4L19 9l-4-4L4 16zM14 7l3 3",
+  trash:
+    "M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6",
 } as const;
 
 export type IconName = keyof typeof PATHS;
