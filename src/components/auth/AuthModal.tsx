@@ -5,6 +5,7 @@ import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
 import {
   signUp,
+  isTeacherEmailAllowed,
   resendSignupCode,
   signInWithPassword,
   requestPasswordReset,
@@ -216,6 +217,16 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
 
     setBusy(true);
     try {
+      // Teacher sign-ups: DB rule (MOE domain or allowlist) checked up front.
+      if (activeRole === "teacher") {
+        const allowed = await isTeacherEmailAllowed(email);
+        if (!allowed) {
+          setErrors({ email: t.errorTeacherEmail });
+          setBusy(false);
+          return;
+        }
+      }
+
       await signUp(email, password, {
         role: activeRole === "teacher" ? "teacher" : "parent",
         full_name: name.trim(),
