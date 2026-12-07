@@ -41,7 +41,7 @@ export interface TeacherPost {
   /** Present when the post carries a consent form. */
   consentSummary?: ConsentSummary;
   priority: MessagePriority;
-  /** Who the post went to: "Guru Kelas · 1 Amanah" or "Matematik · 2 Bijak". */
+  /** Who the post went to, as a key: "kelas|1 Amanah" or "subjek|Matematik|2 Bijak". */
   targetLabel?: string;
 }
 

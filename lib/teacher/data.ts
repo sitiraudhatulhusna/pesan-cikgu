@@ -235,15 +235,16 @@ async function loadMyPosts(): Promise<TeacherPost[]> {
   });
 }
 
-/** "Matematik · 2 Bijak" for subject posts, "Guru Kelas · 1 Amanah" otherwise. */
+/**
+ * Language-neutral target key: "subjek|Matematik|2 Bijak" or "kelas|1 Amanah".
+ * PostCard's targetText() turns it into the BM/EN label.
+ */
 function targetLabelOf(subjects: unknown, classes: unknown): string {
   const one = (v: unknown): { name?: string } | null =>
     Array.isArray(v) ? (v[0] ?? null) : ((v as { name?: string } | null) ?? null);
   const subjectName = one(subjects)?.name;
   const className = one(classes)?.name ?? "";
-  return subjectName
-    ? `${subjectName} · ${className}`
-    : `Guru Kelas · ${className}`;
+  return subjectName ? `subjek|${subjectName}|${className}` : `kelas|${className}`;
 }
 
 /**

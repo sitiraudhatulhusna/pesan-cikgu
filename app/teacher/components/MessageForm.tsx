@@ -10,19 +10,20 @@ import type {
   SubjectAssignment,
 } from "@/lib/teacher/data";
 import { friendlyError } from "@/lib/errors";
+import { useL } from "@/lib/i18n/useL";
 
-const CATEGORIES: { key: MessageCategory; label: string }[] = [
-  { key: "Announcement", label: "Pengumuman" },
-  { key: "Homework", label: "Kerja rumah" },
-  { key: "Event", label: "Aktiviti" },
-  { key: "Payment", label: "Bayaran" },
-  { key: "Consent", label: "Borang kebenaran" },
+const CATEGORIES: { key: MessageCategory; ms: string; en: string }[] = [
+  { key: "Announcement", ms: "Pengumuman", en: "Announcement" },
+  { key: "Homework", ms: "Kerja rumah", en: "Homework" },
+  { key: "Event", ms: "Aktiviti", en: "Activity" },
+  { key: "Payment", ms: "Bayaran", en: "Payment" },
+  { key: "Consent", ms: "Borang kebenaran", en: "Consent form" },
 ];
 
-const PRIORITIES: { key: MessagePriority; label: string }[] = [
-  { key: "normal", label: "Biasa" },
-  { key: "high", label: "Penting" },
-  { key: "urgent", label: "Segera" },
+const PRIORITIES: { key: MessagePriority; ms: string; en: string }[] = [
+  { key: "normal", ms: "Biasa", en: "Normal" },
+  { key: "high", ms: "Penting", en: "Important" },
+  { key: "urgent", ms: "Segera", en: "Urgent" },
 ];
 
 export interface MessageFormValues {
@@ -71,6 +72,7 @@ export function MessageForm({
 }) {
   const router = useRouter();
   const { t } = useLanguage();
+  const L = useL();
   const hasOptions = mode === "create" && options !== undefined;
   const canClassMessage = (options?.classTeacherClasses.length ?? 0) > 0;
   const canSubjectMessage = (options?.subjects.length ?? 0) > 0;
@@ -150,7 +152,7 @@ export function MessageForm({
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setError("Sila log masuk.");
+        setError(L("Sila log masuk.", "Please log in."));
         setBusy(false);
         return;
       }
@@ -360,7 +362,7 @@ export function MessageForm({
                   : "border-[#ECEEF3] bg-white text-[#374151]"
               }`}
             >
-              {c.label}
+              {L(c.ms, c.en)}
             </button>
           ))}
         </div>
@@ -381,7 +383,7 @@ export function MessageForm({
                   : "border-[#ECEEF3] bg-white text-[#374151]"
               }`}
             >
-              {p.label}
+              {L(p.ms, p.en)}
             </button>
           ))}
         </div>

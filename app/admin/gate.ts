@@ -87,6 +87,8 @@ export interface AdminClassRow {
   teacher: string;
   students: number;
   parents: number;
+  /** students with at least one registered parent (ibu & bapa count once) */
+  linkedStudents: number;
   messageCount: number;
   /** reads ÷ (messages × parents), 0–100; null when nothing measurable */
   readingRate: number | null;
@@ -172,12 +174,15 @@ export async function fetchAdminStats(): Promise<AdminStats> {
 
   // parents per class, students per class
   const parentsByClass = new Map<string, Set<string>>();
+  const linkedByClass = new Map<string, Set<string>>();
   const studentsByClass = new Map<string, number>();
   for (const pc of parentChildren ?? []) {
     const cls = childClass.get(pc.child_id);
     if (cls) {
       if (!parentsByClass.has(cls)) parentsByClass.set(cls, new Set());
       parentsByClass.get(cls)!.add(pc.parent_id);
+      if (!linkedByClass.has(cls)) linkedByClass.set(cls, new Set());
+      linkedByClass.get(cls)!.add(pc.child_id);
     }
   }
   for (const [, cls] of childClass) {
@@ -213,6 +218,7 @@ export async function fetchAdminStats(): Promise<AdminStats> {
       teacher: unwrapName(c.teacher),
       students,
       parents,
+      linkedStudents: linkedByClass.get(c.id)?.size ?? 0,
       messageCount: classMsgs.length,
       readingRate,
     };

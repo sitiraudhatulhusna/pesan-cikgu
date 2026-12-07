@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
 import type {
   AcademicYearInfo,
   ClassOption,
@@ -36,6 +37,7 @@ export function AssignmentsManager({
 }) {
   const router = useRouter();
   const { t } = useLanguage();
+  const L = useL();
 
   const [isClassTeacher, setIsClassTeacher] = useState(
     initialClassTeacher !== null,
@@ -237,7 +239,7 @@ export function AssignmentsManager({
                 <option value="">{t("tAssignmentsChooseClass")}</option>
                 {classDirectory.map((c) => (
                   <option key={c.id} value={c.id}>
-                    Tahun {c.level} — {c.name}
+                    {L("Tahun", "Year")} {c.level} — {c.name}
                   </option>
                 ))}
               </select>

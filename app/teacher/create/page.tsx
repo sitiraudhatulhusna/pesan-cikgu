@@ -1,5 +1,6 @@
 import { MessageForm } from "../components/MessageForm";
 import { CreateHeading } from "../components/CreateHeading";
+import { NoAssignmentsNotice } from "../components/NoAssignmentsNotice";
 import { getAnnouncementOptions } from "@/lib/teacher/data";
 
 export const metadata = {
@@ -24,14 +25,7 @@ export default async function CreateMessagePage() {
         />
 
         {noOptions ? (
-          <p className="rounded-card border-2 border-[#FFE4DE] bg-[#FFF7F5] p-5 text-[15px] font-bold text-[#B42318]">
-            Tiada tugasan mengajar untuk tahun persekolahan semasa. Sila
-            tetapkan guru kelas atau subjek anda di{" "}
-            <a href="/teacher/assignments" className="font-extrabold underline">
-              Tugasan Mengajar
-            </a>{" "}
-            dahulu.
-          </p>
+          <NoAssignmentsNotice />
         ) : (
           <MessageForm mode="create" options={options} classId={null} />
         )}

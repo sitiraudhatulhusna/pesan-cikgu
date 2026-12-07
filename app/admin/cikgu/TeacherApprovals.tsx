@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
+import { useL } from "@/lib/i18n/useL";
 
 export interface TeacherAccount {
   id: string;
@@ -13,10 +14,10 @@ export interface TeacherAccount {
   status_changed_at: string | null;
 }
 
-const STATUS_LABEL: Record<TeacherAccount["status"], string> = {
-  pending: "Menunggu",
-  approved: "Diluluskan",
-  rejected: "Ditolak",
+const STATUS_LABEL: Record<TeacherAccount["status"], [ms: string, en: string]> = {
+  pending: ["Menunggu", "Pending"],
+  approved: ["Diluluskan", "Approved"],
+  rejected: ["Ditolak", "Rejected"],
 };
 
 const STATUS_STYLE: Record<TeacherAccount["status"], string> = {
@@ -25,8 +26,8 @@ const STATUS_STYLE: Record<TeacherAccount["status"], string> = {
   rejected: "bg-[#FFE4DE] text-[#B42318]",
 };
 
-function formatDate(iso: string) {
-  return new Intl.DateTimeFormat("ms-MY", {
+function formatDate(iso: string, en: boolean) {
+  return new Intl.DateTimeFormat(en ? "en-GB" : "ms-MY", {
     timeZone: "Asia/Kuala_Lumpur",
     day: "numeric",
     month: "short",
@@ -48,6 +49,8 @@ export function TeacherApprovals({
   initial: TeacherAccount[];
   loadError: string | null;
 }) {
+  const L = useL();
+  const isEn = L("ms", "en") === "en";
   const [accounts, setAccounts] = useState<TeacherAccount[]>(initial);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(
@@ -75,7 +78,7 @@ export function TeacherApprovals({
       ),
     );
     setToast(
-      `${account.full_name || account.email}: ${STATUS_LABEL[status].toLowerCase()}`,
+      `${account.full_name || account.email}: ${L(...STATUS_LABEL[status]).toLowerCase()}`,
     );
     setTimeout(() => setToast(null), 2600);
   }
@@ -86,11 +89,17 @@ export function TeacherApprovals({
   return (
     <div className="flex flex-col gap-[18px]">
       <div>
-        <p className="m-0 text-sm font-extrabold text-[#5B6475]">Akaun cikgu</p>
-        <h1 className="m-0 text-3xl font-extrabold text-[#1F2937]">Pengesahan cikgu</h1>
+        <p className="m-0 text-sm font-extrabold text-[#5B6475]">
+          {L("Akaun cikgu", "Teacher accounts")}
+        </p>
+        <h1 className="m-0 text-3xl font-extrabold text-[#1F2937]">
+          {L("Pengesahan cikgu", "Teacher approval")}
+        </h1>
         <p className="mt-1.5 max-w-xl text-[15px] font-bold text-[#5B6475]">
-          Cikgu yang mendaftar dengan e-mel @moe-dl.edu.my perlu diluluskan sebelum
-          boleh log masuk ke portal cikgu.
+          {L(
+            "Cikgu yang mendaftar dengan e-mel @moe-dl.edu.my perlu diluluskan sebelum boleh log masuk ke portal cikgu.",
+            "Teachers who sign up with an @moe-dl.edu.my email must be approved before they can log in to the teacher portal.",
+          )}
         </p>
       </div>
 
@@ -102,7 +111,7 @@ export function TeacherApprovals({
 
       <section className="rounded-[20px] border-2 border-[#ECEEF3] bg-white p-5">
         <h2 className="m-0 flex items-center gap-2 text-xl font-extrabold">
-          Menunggu pengesahan
+          {L("Menunggu pengesahan", "Waiting for approval")}
           <span className="rounded-full bg-[#FFF7DB] px-2.5 py-0.5 text-sm font-black text-[#8A4B08]">
             {pending.length}
           </span>
@@ -110,7 +119,7 @@ export function TeacherApprovals({
 
         {pending.length === 0 ? (
           <p className="mt-3 rounded-xl bg-[#F8F7FB] p-4 text-sm font-bold text-[#5B6475]">
-            Tiada akaun cikgu yang menunggu pengesahan.
+            {L("Tiada akaun cikgu yang menunggu pengesahan.", "No teacher accounts waiting for approval.")}
           </p>
         ) : (
           <ul className="mt-4 flex flex-col gap-3">
@@ -121,11 +130,11 @@ export function TeacherApprovals({
               >
                 <div className="min-w-0">
                   <p className="m-0 text-[15px] font-black text-[#1F2937]">
-                    {a.full_name || "(tiada nama)"}
+                    {a.full_name || L("(tiada nama)", "(no name)")}
                   </p>
                   <p className="m-0 break-all text-sm font-bold text-[#5B6475]">{a.email}</p>
                   <p className="m-0 text-xs font-bold text-[#9299A6]">
-                    Daftar: {formatDate(a.created_at)}
+                    {L("Daftar", "Signed up")}: {formatDate(a.created_at, isEn)}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -135,7 +144,7 @@ export function TeacherApprovals({
                     disabled={busyId !== null}
                     className="h-10 rounded-xl bg-[#047857] px-4 text-sm font-black text-white disabled:opacity-50"
                   >
-                    Lulus
+                    {L("Lulus", "Approve")}
                   </button>
                   <button
                     type="button"
@@ -143,7 +152,7 @@ export function TeacherApprovals({
                     disabled={busyId !== null}
                     className="h-10 rounded-xl border-2 border-[#FECACA] bg-white px-4 text-sm font-black text-[#B42318] disabled:opacity-50"
                   >
-                    Tolak
+                    {L("Tolak", "Reject")}
                   </button>
                 </div>
               </li>
@@ -153,18 +162,18 @@ export function TeacherApprovals({
       </section>
 
       <section className="rounded-[20px] border-2 border-[#ECEEF3] bg-white p-5">
-        <h2 className="m-0 text-xl font-extrabold">Semua akaun cikgu</h2>
+        <h2 className="m-0 text-xl font-extrabold">{L("Semua akaun cikgu", "All teacher accounts")}</h2>
         {others.length === 0 ? (
-          <p className="mt-3 text-sm font-bold text-[#5B6475]">Belum ada akaun lain.</p>
+          <p className="mt-3 text-sm font-bold text-[#5B6475]">{L("Belum ada akaun lain.", "No other accounts yet.")}</p>
         ) : (
           <div className="mt-4 overflow-x-auto rounded-[18px] border-2 border-[#ECEEF3]">
             <table className="w-full min-w-[560px] border-collapse text-sm">
               <thead>
                 <tr className="bg-[#FBFCFE] text-left text-xs font-black text-[#5B6475]">
-                  <th className="px-4 py-3">Nama</th>
-                  <th className="px-4 py-3">E-mel</th>
+                  <th className="px-4 py-3">{L("Nama", "Name")}</th>
+                  <th className="px-4 py-3">{L("E-mel", "Email")}</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Tindakan</th>
+                  <th className="px-4 py-3 text-right">{L("Tindakan", "Action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -176,7 +185,7 @@ export function TeacherApprovals({
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-black ${STATUS_STYLE[a.status]}`}
                       >
-                        {STATUS_LABEL[a.status]}
+                        {L(...STATUS_LABEL[a.status])}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -187,7 +196,7 @@ export function TeacherApprovals({
                           disabled={busyId !== null}
                           className="text-xs font-black text-[#B42318] underline disabled:opacity-50"
                         >
-                          Tarik balik kelulusan
+                          {L("Tarik balik kelulusan", "Revoke approval")}
                         </button>
                       ) : (
                         <button
@@ -196,7 +205,7 @@ export function TeacherApprovals({
                           disabled={busyId !== null}
                           className="text-xs font-black text-[#047857] underline disabled:opacity-50"
                         >
-                          Luluskan
+                          {L("Luluskan", "Approve")}
                         </button>
                       )}
                     </td>

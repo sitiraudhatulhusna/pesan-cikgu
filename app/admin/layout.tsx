@@ -7,7 +7,7 @@ import { LogoutButton } from "@/components/LogoutButton";
 import { BrandMark } from "@/components/BrandMark";
 import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 import { requireAdmin } from "./gate";
-import Link from "next/link";
+import { PendingTeachersBanner } from "./PendingTeachersBanner";
 import { createClient } from "@/lib/supabase/server";
 import "../globals.css";
 
@@ -148,15 +148,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
 
       <main className="min-w-0 flex-1 px-4 pb-10 pt-6 md:px-7 md:pb-10">
         <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
-          {(pendingTeachers ?? 0) > 0 && (
-            <Link
-              href="/admin/cikgu"
-              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-sm font-extrabold text-[#8A4B08]"
-            >
-              <span>⏳ {pendingTeachers} akaun cikgu menunggu pengesahan</span>
-              <span className="underline">Semak →</span>
-            </Link>
-          )}
+          <PendingTeachersBanner count={pendingTeachers ?? 0} />
           {children}
         </div>
       </main>

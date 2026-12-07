@@ -6,6 +6,7 @@ import { MessageActions } from "@/app/teacher/components/MessageActions";
 import type { MessageCategory } from "@/lib/types";
 import type { AdminStats, AdminClassRow } from "./gate";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
 
 const READ_THRESHOLD = 75;
 
@@ -39,7 +40,19 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
   const [level, setLevel] = useState<Level>("all");
   const [reminded, setReminded] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const L = useL();
+  // Server builds the week label in BM ("Minggu 7 – 11 Dis 2026").
+  const weekLabel =
+    language === "en"
+      ? stats.weekLabel
+          .replace("Minggu", "Week")
+          .replace(/\bMac\b/, "Mar")
+          .replace(/\bMei\b/, "May")
+          .replace(/\bOgo\b/, "Aug")
+          .replace(/\bOkt\b/, "Oct")
+          .replace(/\bDis\b/, "Dec")
+      : stats.weekLabel;
 
   const classes = stats.classes;
   const LEVELS: { key: Level; label: string }[] = [
@@ -66,7 +79,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     {
       label: t("adminReadRate"),
       big: avg === null ? null : `${avg}`,
-      text: avg === null ? "Tiada data" : undefined,
+      text: avg === null ? L("Tiada data", "No data") : undefined,
       unit: avg === null ? undefined : "%",
       note: avg === null ? t("adminNoMessages") : t("adminAvgAll"),
     },
@@ -131,14 +144,14 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     <div className="flex flex-col gap-[22px]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-sm font-extrabold text-[#5B6475]">{stats.weekLabel}</div>
+          <div className="text-sm font-extrabold text-[#5B6475]">{weekLabel}</div>
           <h1 className="mt-0.5 font-heading text-3xl font-black">{t("adminSchoolDashboard")}</h1>
         </div>
         <a
           href="/admin/notis"
           className="flex h-12 items-center rounded-2xl bg-[#FFC83D] px-5 text-[15px] font-black text-[#3B2A00] shadow-[0_5px_0_#D9A21A] transition active:scale-[0.98]"
         >
-          + Notis seluruh sekolah
+          {L("+ Notis seluruh sekolah", "+ School-wide notice")}
         </a>
       </div>
 
@@ -196,7 +209,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
             <p className="m-0 text-sm font-bold text-[#5B6475]">Belum ada kelas.</p>
           ) : bars.length === 0 ? (
             <p className="m-0 text-sm font-bold text-[#5B6475]">
-              Tiada kelas dalam julat tahun ini.
+              {L("Tiada kelas dalam julat tahun ini.", "No classes in this year range.")}
             </p>
           ) : (
             <div className="flex flex-col gap-2.5">
@@ -243,7 +256,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
             <h2 className="m-0 text-[17px] font-black text-[#3B2A00]">{t("adminNeedsAttention")}</h2>
             {low.length === 0 ? (
               <p className="m-0 text-sm font-bold text-[#6B4E00]">
-                Tiada kelas di bawah 75%. Kerja bagus!
+                {L("Tiada kelas di bawah 75%. Kerja bagus!", "No classes below 75%. Great work!")}
               </p>
             ) : (
               low.map((c) => (

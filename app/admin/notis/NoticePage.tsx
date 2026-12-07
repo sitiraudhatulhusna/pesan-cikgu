@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useNotices } from "../NoticesContext";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { Message, MessageCategory, MessagePriority } from "@/lib/types";
+import { useL } from "@/lib/i18n/useL";
 
 const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; active: string }[] = [
   { key: "Announcement", priority: "normal", label: "Cuti", active: "bg-[#E6EFFF] text-[#6D28D9] border-[#6D28D9]" },
@@ -66,6 +67,7 @@ export function NoticePage({
   const [sentList, setSentList] = useState<SentNotice[]>(initialNotices);
   const { addNotice } = useNotices();
   const { t } = useLanguage();
+  const L = useL();
 
   const isEmergency = selected.priority === "urgent";
   const audienceLine = `${t("adminAudience")} ${parentCount} ${t("adminParents")} ${teacherCount} ${t("adminTeachers")}`;
@@ -287,23 +289,28 @@ export function NoticePage({
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
           </span>
-          <h2 className="m-0 text-[22px] font-black text-[#065F46]">Notis dihantar</h2>
+          <h2 className="m-0 text-[22px] font-black text-[#065F46]">
+            {L("Notis dihantar", "Notice sent")}
+          </h2>
           <p className="m-0 text-[15px] font-bold text-[#2F6B55]">
-            &quot;{lastTitle}&quot; kini dipaparkan dalam senarai pesanan setiap ibu bapa dan di
-            Notis terkini.
+            &quot;{lastTitle}&quot;{" "}
+            {L(
+              "kini dipaparkan dalam senarai pesanan setiap ibu bapa dan di Notis terkini.",
+              "now appears in every parent's messages and under Latest notices.",
+            )}
           </p>
           <div className="flex flex-wrap gap-2.5">
             <a
               href="/admin"
               className="flex h-[46px] items-center rounded-2xl bg-[#10A36B] px-[18px] text-[15px] font-black text-white"
             >
-              Lihat papan pemuka
+              {L("Lihat papan pemuka", "View dashboard")}
             </a>
             <button
               onClick={reset}
               className="h-[46px] rounded-2xl border-2 border-[#A7E3C3] bg-white px-[18px] text-[15px] font-black text-[#065F46]"
             >
-              Tulis notis lain
+              {L("Tulis notis lain", "Write another notice")}
             </button>
           </div>
         </div>
