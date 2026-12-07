@@ -28,9 +28,9 @@ function DashboardSkeleton() {
 }
 
 async function DashboardData() {
-  const profile = await requireAdmin();
+  await requireAdmin();
   const stats = await fetchAdminStats();
-  return <Dashboard profileName={profile.full_name} stats={stats} />;
+  return <Dashboard stats={stats} />;
 }
 
 export default function AdminDashboardPage() {

@@ -2,11 +2,10 @@
 
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { LATEST_NOTICES } from "@/lib/mock-admin";
 import type { Message, SchoolNotice } from "@/lib/types";
 
 interface NoticesContextValue {
-  // School-wide notices, newest first (max 4 are shown on the dashboard).
+  // School-wide notices sent this session, newest first.
   notices: SchoolNotice[];
   addNotice: (n: Message) => void;
 }
@@ -18,14 +17,14 @@ export function NoticesProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<NoticesContextValue>(
     () => ({
-      notices: [...extra, ...LATEST_NOTICES].slice(0, 4),
+      notices: extra,
       addNotice: (m) =>
         setExtra((prev) => [
           {
             id: m.id,
             category: m.category,
             title: m.title,
-            meta: "Baru sahaja · menghantar…",
+            meta: "Baru sahaja",
           },
           ...prev,
         ]),

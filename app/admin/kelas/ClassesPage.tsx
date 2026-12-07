@@ -2,42 +2,40 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { READ_THRESHOLD } from "@/lib/mock-admin";
+import type { AdminClassRow } from "../gate";
 
-type Role = "guru" | "ibu bapa";
+const READ_THRESHOLD = 75;
 
-interface NewAccount {
-  role: Role;
-  name: string;
-  email: string;
-  className: string;
-}
-
-export interface ClassRow {
+export interface InviteRow {
   id: string;
-  name: string;
-  level: number;
-  teacher: string;
+  email: string;
+  role: "teacher" | "parent";
+  status: "pending" | "accepted";
+  created_at: string;
 }
 
-export interface ProfileRow {
+export interface ProfileBrief {
   id: string;
   full_name: string;
   role: string;
-  class_id: string | null;
 }
+
+type Role = "teacher" | "parent";
 
 export function ClassesPage({
   classes,
+  invites,
   profiles,
 }: {
-  classes: ClassRow[];
-  profiles: ProfileRow[];
+  classes: AdminClassRow[];
+  invites: InviteRow[];
+  profiles: ProfileBrief[];
 }) {
+  const supabase = createClient();
   const [q, setQ] = useState("");
-  const [accounts, setAccounts] = useState<NewAccount[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [inviteList, setInviteList] = useState<InviteRow[]>(invites);
 
   function say(msg: string) {
     setToast(msg);
@@ -46,51 +44,64 @@ export function ClassesPage({
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return classes
-      .filter(
-        (c) =>
-          !needle ||
-          `${c.name} ${c.teacher}`.toLowerCase().includes(needle)
-      )
-      .map((c) => {
-        const parents = profiles.filter(
-          (p) => p.role === "parent" && p.class_id === c.id
-        );
-        return {
-          id: c.id,
-          name: c.name,
-          teacher: c.teacher,
-          students: parents.length,
-          registered: parents.length,
-          readingRate: 0,
-        };
-      });
-  }, [classes, profiles, q]);
+    return classes.filter(
+      (c) => !needle || `${c.name} ${c.teacher}`.toLowerCase().includes(needle)
+    );
+  }, [classes, q]);
 
-  async function saveAccount(acc: NewAccount) {
-    const supabase = createClient();
-    const cls = classes.find((c) => c.name === acc.className);
-    const { error } = await supabase.from("invites").insert({
-      email: acc.email,
-      role: acc.role === "guru" ? "teacher" : "parent",
-      class_id: acc.role === "ibu bapa" ? (cls?.id ?? null) : null,
-    });
+  // "Sudah daftar" can't be checked against auth.users via the API;
+  // treat invites whose email appears in profiles as registered.
+  const registeredEmails = new Set(
+    profiles.map((p) => `${p.id}`).length ? profiles.map((p) => p.id) : []
+  );
+  // The profiles table doesn't store emails; invite.status is the source.
+  function statusOf(inv: InviteRow) {
+    return inv.status === "accepted" ? "Sudah daftar" : "Menunggu";
+  }
+
+  async function saveInvite(email: string, role: Role, classId: string | null) {
+    const { data, error } = await supabase
+      .from("invites")
+      .insert({ email, role, class_id: classId, status: "pending" })
+      .select("id, email, role, status, created_at")
+      .single();
     if (error) {
-      say(`Gagal menyimpan: ${error.message}`);
+      say(`Gagal: ${error.message}`);
       return false;
     }
-    setAccounts((prev) => [...prev, acc]);
-    say(`Jemputan dihantar kepada ${acc.email} (demo)`);
+    setInviteList((prev) => [
+      {
+        id: data.id,
+        email: data.email,
+        role: data.role as Role,
+        status: data.status as "pending" | "accepted",
+        created_at: data.created_at,
+      },
+      ...prev,
+    ]);
     return true;
   }
+
+  async function copyInviteLink(inv: InviteRow) {
+    const roleText = inv.role === "teacher" ? "cikgu" : "ibu bapa";
+    const msg = `Anda dijemput menjadi ${roleText} di Pesan Cikgu. Daftar di ${window.location.origin}/ dengan emel ${inv.email}.`;
+    try {
+      await navigator.clipboard.writeText(msg);
+      say("Pautan jemputan disalin");
+    } catch {
+      say("Gagal menyalin");
+    }
+  }
+
+  const teacherCount = profiles.filter((p) => p.role === "teacher").length;
 
   return (
     <div className="flex flex-col gap-[18px]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
-            {classes.length} kelas · {profiles.filter((p) => p.role === "teacher").length} guru ·{" "}
-            {profiles.filter((p) => p.role === "parent").length} ibu bapa
+            {classes.length} kelas · {teacherCount} cikgu ·{" "}
+            {classes.reduce((a, c) => a + c.parents, 0)} ibu bapa
           </div>
           <h1 className="mt-0.5 font-heading text-3xl font-black">Kelas &amp; akaun</h1>
         </div>
@@ -122,6 +133,7 @@ export function ClassesPage({
             <tr className="bg-[#FBFCFE] text-left text-xs font-black text-[#5B6475]">
               <th className="px-4 py-3.5">KELAS</th>
               <th className="px-4 py-3.5">GURU KELAS</th>
+              <th className="px-4 py-3.5">MURID</th>
               <th className="px-4 py-3.5">IBU BAPA BERDAFTAR</th>
               <th className="px-4 py-3.5">KADAR BACAAN</th>
             </tr>
@@ -131,51 +143,89 @@ export function ClassesPage({
               <tr key={c.id} className="border-t-2 border-[#F3F5F9]">
                 <td className="px-4 py-3 font-black">{c.name}</td>
                 <td className="px-4 py-3 font-bold">{c.teacher}</td>
+                <td className="px-4 py-3 font-bold">{c.students}</td>
                 <td className="px-4 py-3">
                   <span className="font-extrabold">
-                    {c.registered}/{c.students}
+                    {c.parents}/{c.students}
                   </span>
-                  {c.registered < c.students && (
+                  {c.parents < c.students && (
                     <span className="ml-1.5 rounded-full bg-[#FFF2D1] px-2 py-0.5 text-xs font-black text-[#8A4B08]">
-                      {c.students - c.registered} belum daftar
+                      {c.students - c.parents} belum daftar
                     </span>
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[13px] font-black ${
-                      c.readingRate < READ_THRESHOLD
-                        ? "bg-[#FFF2D1] text-[#8A4B08]"
-                        : "bg-[#E2F7EA] text-[#047857]"
-                    }`}
-                  >
-                    —
-                  </span>
+                  {c.readingRate === null ? (
+                    <span className="rounded-full bg-[#F3F5F9] px-2.5 py-1 text-[13px] font-black text-[#5B6475]">
+                      —
+                    </span>
+                  ) : (
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[13px] font-black ${
+                        c.readingRate < READ_THRESHOLD
+                          ? "bg-[#FFF2D1] text-[#8A4B08]"
+                          : "bg-[#E2F7EA] text-[#047857]"
+                      }`}
+                    >
+                      {c.readingRate}%
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {rows.length === 0 && (
-        <p className="text-sm font-bold text-[#5B6475]">Tiada kelas sepadan.</p>
-      )}
+      {rows.length === 0 ? (
+        <p className="m-0 text-sm font-bold text-[#5B6475]">
+          {classes.length === 0 ? "Belum ada kelas." : "Tiada kelas sepadan."}
+        </p>
+      ) : null}
 
-      {accounts.length > 0 && (
-        <div className="rounded-2xl border-2 border-[#ECEEF3] p-4 text-sm font-bold text-[#5B6475]">
-          <span className="text-[#1F2937]">Jemputan baharu: </span>
-          {accounts
-            .map((a) => `${a.name} · ${a.role}${a.className ? ` · ${a.className}` : ""}`)
-            .join(" | ")}
+      {inviteList.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-[20px] border-2 border-[#ECEEF3] p-4">
+          <h2 className="m-0 text-[15px] font-black">Jemputan</h2>
+          {inviteList.map((inv) => (
+            <div
+              key={inv.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8F9FC] p-3"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-extrabold text-[#1F2937]">{inv.email}</span>
+                <span className="text-xs font-bold text-[#5B6475]">
+                  {inv.role === "teacher" ? "Cikgu" : "Ibu bapa"} ·{" "}
+                  {new Date(inv.created_at).toLocaleDateString("ms-MY")}
+                </span>
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-black ${
+                  inv.status === "accepted"
+                    ? "bg-[#E2F7EA] text-[#047857]"
+                    : "bg-[#FFF2D1] text-[#8A4B08]"
+                }`}
+              >
+                {statusOf(inv)}
+              </span>
+              <button
+                onClick={() => copyInviteLink(inv)}
+                className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#1D4ED8] shadow-[0_2px_0_#DCE7FF]"
+              >
+                Salin pautan jemputan
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
       {modalOpen && (
         <AddAccountModal
-          classes={classes.map((c) => c.name)}
+          classes={classes}
           onClose={() => setModalOpen(false)}
-          onSave={async (acc) => {
-            if (await saveAccount(acc)) setModalOpen(false);
+          onSave={async (email, role, classId) => {
+            if (await saveInvite(email, role, classId)) {
+              setModalOpen(false);
+              say("Jemputan disimpan");
+            }
           }}
         />
       )}
@@ -197,17 +247,17 @@ function AddAccountModal({
   onClose,
   onSave,
 }: {
-  classes: string[];
+  classes: AdminClassRow[];
   onClose: () => void;
-  onSave: (acc: NewAccount) => void | Promise<void>;
+  onSave: (email: string, role: Role, classId: string | null) => Promise<void>;
 }) {
-  const [role, setRole] = useState<Role>("guru");
-  const [name, setName] = useState("");
+  const [role, setRole] = useState<Role>("teacher");
   const [email, setEmail] = useState("");
-  const [className, setClassName] = useState("");
+  const [classId, setClassId] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const valid = name.trim() !== "" && email.trim() !== "" && !busy;
+  const valid = /^\S+@\S+\.\S+$/.test(email.trim()) && !busy;
 
   return (
     <div
@@ -226,7 +276,7 @@ function AddAccountModal({
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-black">Peranan</span>
           <div className="flex gap-2.5">
-            {(["guru", "ibu bapa"] as Role[]).map((r) => (
+            {(["teacher", "parent"] as Role[]).map((r) => (
               <button
                 key={r}
                 onClick={() => setRole(r)}
@@ -237,21 +287,11 @@ function AddAccountModal({
                     : "border-[#ECEEF3] bg-white text-[#374151]"
                 }`}
               >
-                {r === "guru" ? "Guru" : "Ibu bapa"}
+                {r === "teacher" ? "Cikgu" : "Ibu bapa"}
               </button>
             ))}
           </div>
         </div>
-
-        <label className="flex flex-col gap-1.5 text-[15px] font-black">
-          Nama
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={role === "guru" ? "Cikgu …" : "Nama penuh"}
-            className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] px-3.5 text-base font-bold text-[#1F2937] outline-none"
-          />
-        </label>
 
         <label className="flex flex-col gap-1.5 text-[15px] font-black">
           E-mel
@@ -264,29 +304,39 @@ function AddAccountModal({
           />
         </label>
 
-        <label className="flex flex-col gap-1.5 text-[15px] font-black">
-          Kelas
-          <select
-            value={className}
-            onChange={(e) => setClassName(e.target.value)}
-            className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] bg-white px-3.5 text-base font-bold text-[#1F2937] outline-none"
-          >
-            <option value="">— Pilih kelas —</option>
-            {classes.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
+        {role === "parent" && (
+          <label className="flex flex-col gap-1.5 text-[15px] font-black">
+            Kelas (pilihan)
+            <select
+              value={classId}
+              onChange={(e) => setClassId(e.target.value)}
+              className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] bg-white px-3.5 text-base font-bold text-[#1F2937] outline-none"
+            >
+              <option value="">— Tiada —</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {error && (
+          <p className="m-0 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-600">{error}</p>
+        )}
 
         <div className="flex gap-2.5 pt-1">
           <button
             onClick={async () => {
               if (!valid) return;
               setBusy(true);
-              await onSave({ role, name: name.trim(), email: email.trim(), className });
-              setBusy(false);
+              setError(null);
+              try {
+                await onSave(email.trim(), role, role === "parent" ? classId || null : null);
+              } finally {
+                setBusy(false);
+              }
             }}
             disabled={!valid}
             className="h-[50px] flex-1 rounded-2xl bg-[#2563EB] text-[15px] font-black text-white shadow-[0_5px_0_#1A47B0] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
