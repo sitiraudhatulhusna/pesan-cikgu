@@ -144,8 +144,9 @@ export const bm = {
   childCodeHint: "Kod ada dalam surat sekolah atau daripada guru kelas",
   pdpaConsent:
     "Saya bersetuju data saya diproses mengikut Akta Perlindungan Data Peribadi (PDPA) 2010.",
-  teacherRoleLabel: "Peranan guru",
-  teacherClassLabel: "Kelas",
+  classTeacherLabel: "Saya guru kelas",
+  classTeacherHelper:
+    "Tick jika anda guru kelas. Kelas dan subjek boleh diset kemudian dalam dashboard cikgu.",
   schoolCode: "Kod sekolah",
   sendOtp: "Hantar kod pengesahan",
   otpTitle: "Semak e-mel anda",
@@ -205,7 +206,9 @@ export const bm = {
   loginDemo: "Log masuk demo",
   schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
   childChip: (name: string, cls: string) => `${name} · ${cls}`,
-  teacherChip: (cls: string) => `Guru kelas ${cls} · SK Taman Ceria`,
+  teacherChip: () => "Guru kelas · SK Taman Ceria",
+  teacherChipPlain: () => "Cikgu · SK Taman Ceria",
+
 
   // portals (placeholders)
   portalParent: "Portal ibu bapa: dalam pembinaan",

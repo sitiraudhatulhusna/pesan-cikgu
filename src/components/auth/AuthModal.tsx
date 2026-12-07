@@ -15,10 +15,6 @@ import {
   type Role,
   type Session,
 } from "@/services/auth";
-import {
-  TEACHER_CLASSES,
-  TEACHER_ROLES,
-} from "@/mock/data";
 import { ChunkyButton, Field, Spinner, inputClass } from "./ui";
 import { Confetti, Modal, Toast } from "./Modal";
 import { OtpInput } from "./OtpInput";
@@ -61,8 +57,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [teacherType, setTeacherType] = useState<"class" | "subject" | "cca">("class");
-  const [classes, setClasses] = useState<string[]>([]);
+  const [isClassTeacher, setIsClassTeacher] = useState(false);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -135,6 +130,9 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       email: user.email ?? email,
       name: profile?.full_name ?? name,
       role: profileRole,
+      ...(profileRole === "teacher" && mode === "signup"
+        ? { teacher: { isClassTeacher } }
+        : {}),
     });
     refresh();
     setStep("success");
@@ -211,7 +209,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     if (password.length < 8) e.password = t.errorPasswordLength;
     if (password !== confirmPassword) e.confirmPassword = t.errorPasswordMismatch;
     if (activeRole === "teacher") {
-      if (classes.length === 0) e.classes = t.errorChild;
       if (!consent) e.consent = t.errorConsent;
     }
     setErrors(e);
@@ -222,6 +219,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       await signUp(email, password, {
         role: activeRole === "teacher" ? "teacher" : "parent",
         full_name: name.trim(),
+        ...(activeRole === "teacher" ? { isClassTeacher } : {}),
       });
       setOtp("");
       setStep("signupOtp");
@@ -693,58 +691,12 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
             </Field>
 
             {activeRole === "teacher" && (
-              <>
-                <Field label={t.teacherRoleLabel}>
-                  <div className="flex flex-wrap gap-2">
-                    {TEACHER_ROLES.map((r, i) => {
-                      const val = (["class", "subject", "cca"] as const)[i];
-                      const active = teacherType === val;
-                      return (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setTeacherType(val)}
-                          aria-pressed={active}
-                          className={`rounded-pill px-4 py-2 text-sm font-extrabold ${
-                            active
-                              ? "bg-teacher text-white"
-                              : "bg-teacher-light text-teacher-text"
-                          }`}
-                        >
-                          {r}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Field>
-
-                <Field label={t.teacherClassLabel} error={errors.classes}>
-                  <div className="flex flex-wrap gap-2">
-                    {TEACHER_CLASSES.map((c) => {
-                      const active = classes.includes(c);
-                      return (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() =>
-                            setClasses((list) =>
-                              active ? list.filter((x) => x !== c) : [...list, c],
-                            )
-                          }
-                          aria-pressed={active}
-                          className={`rounded-pill px-4 py-2 text-sm font-extrabold ${
-                            active
-                              ? "bg-teacher text-white"
-                              : "bg-teacher-light text-teacher-text"
-                          }`}
-                        >
-                          {c}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Field>
-              </>
+              <ClassTeacherToggle
+                checked={isClassTeacher}
+                onChange={setIsClassTeacher}
+                label={t.classTeacherLabel}
+                helper={t.classTeacherHelper}
+              />
             )}
 
             <label className="flex items-start gap-3 text-sm font-semibold text-muted">
@@ -867,7 +819,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
             <p className="font-semibold text-muted">{t.successText}</p>
             {session.role === "teacher" && (
               <span className="animate-pop-in rounded-pill bg-teacher-light px-4 py-2 text-sm font-extrabold text-teacher-text">
-                {t.teacherChip(classes[0] ?? "")}
+                {isClassTeacher ? t.teacherChip() : t.teacherChipPlain()}
               </span>
             )}
             <a
@@ -915,5 +867,51 @@ function RoleCard({
       <span className="block text-xl font-extrabold">{title}</span>
       <span className="mt-1 block font-semibold opacity-80">{text}</span>
     </button>
+  );
+}
+
+/**
+ * "Saya guru kelas" checkbox card for the teacher sign-up step.
+ * Optional, never blocks submit. Whole card is a labelled checkbox input
+ * (keyboard accessible via Space/Enter, visible focus outline).
+ */
+function ClassTeacherToggle({
+  checked,
+  onChange,
+  label,
+  helper,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  helper: string;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start gap-4 rounded-[20px] border-2 bg-teacher-light p-4 transition ${
+        checked ? "border-[#D7C6FB]" : "border-[#D7C6FB]"
+      }`}
+    >
+      {/* Large custom checkbox on the left; the real input is visually
+          hidden but remains focusable for keyboard + screen readers. */}
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border-2 border-[#D7C6FB] bg-white text-lg font-black text-white transition peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-[#9DBBFF] peer-focus-visible:outline-offset-2 ${
+          checked ? "bg-teacher border-teacher" : ""
+        }`}
+      >
+        {checked ? "✓" : ""}
+      </span>
+      <span className="flex flex-col gap-1">
+        <span className="text-sm font-extrabold text-teacher-text">{label}</span>
+        <span className="text-xs font-semibold text-teacher-text/80">{helper}</span>
+      </span>
+    </label>
   );
 }

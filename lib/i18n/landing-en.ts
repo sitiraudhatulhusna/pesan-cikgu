@@ -144,8 +144,9 @@ export const en: Dict = {
   childCodeHint: "The code is in the school letter or from the class teacher",
   pdpaConsent:
     "I agree to my data being processed under the Personal Data Protection Act (PDPA) 2010.",
-  teacherRoleLabel: "Teacher role",
-  teacherClassLabel: "Classes",
+  classTeacherLabel: "I am a class teacher",
+  classTeacherHelper:
+    "Tick if you are a class teacher. You can set your class and subjects later in the teacher dashboard.",
   schoolCode: "School code",
   sendOtp: "Send verification code",
   otpTitle: "Check your email",
@@ -207,7 +208,9 @@ export const en: Dict = {
   loginDemo: "Demo log in",
   schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
   childChip: (name: string, cls: string) => `${name} · ${cls}`,
-  teacherChip: (cls: string) => `Class teacher ${cls} · SK Taman Ceria`,
+  teacherChip: () => "Class teacher · SK Taman Ceria",
+  teacherChipPlain: () => "Teacher · SK Taman Ceria",
+
 
   // portals (placeholders)
   portalParent: "Parent portal: under construction",

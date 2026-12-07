@@ -1,2 +1,2 @@
-export const TEACHER_ROLES = ["Guru kelas", "Guru subjek", "Guru penasihat CCA"];
-export const TEACHER_CLASSES = ["1 Arif", "1 Bestari", "2 Arif", "4 Bestari"];
+/** Demo teacher: Cikgu Nurul Huda is a class teacher. */
+export const DEMO_TEACHER_IS_CLASS_TEACHER = true;
