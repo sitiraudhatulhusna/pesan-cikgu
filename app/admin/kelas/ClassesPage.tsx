@@ -74,7 +74,7 @@ export function ClassesPage({
       .select("id, email, role, status, created_at")
       .single();
     if (error) {
-      say(`Gagal: ${error.message}`);
+      say(`${t("adminReminderFail")} ${error.message}`);
       return false;
     }
     setInviteList((prev) => [
@@ -95,7 +95,7 @@ export function ClassesPage({
     const msg = `Anda dijemput menjadi ${roleText} di Pesan Cikgu. Daftar di ${window.location.origin}/ dengan emel ${inv.email}.`;
     try {
       await navigator.clipboard.writeText(msg);
-      say("Pautan jemputan disalin");
+      say(t("adminInviteCopied"));
     } catch {
       say("Gagal menyalin");
     }
