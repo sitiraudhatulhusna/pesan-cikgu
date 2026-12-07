@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { AdminClassRow } from "../gate";
 
 const READ_THRESHOLD = 75;
@@ -26,12 +27,19 @@ export function ClassesPage({
   classes,
   invites,
   profiles,
+  parentCount,
+  parentsJoined,
 }: {
   classes: AdminClassRow[];
   invites: InviteRow[];
   profiles: ProfileBrief[];
+  /** All parent accounts (role='parent'), shared definition with the dashboard. */
+  parentCount: number;
+  /** Parents linked to at least one class via parent_children. */
+  parentsJoined: number;
 }) {
   const supabase = createClient();
+  const { t } = useLanguage();
   const [q, setQ] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -56,7 +64,7 @@ export function ClassesPage({
   );
   // The profiles table doesn't store emails; invite.status is the source.
   function statusOf(inv: InviteRow) {
-    return inv.status === "accepted" ? "Sudah daftar" : "Menunggu";
+    return inv.status === "accepted" ? t("adminRegistered") : t("adminWaiting");
   }
 
   async function saveInvite(email: string, role: Role, classId: string | null) {
@@ -66,7 +74,7 @@ export function ClassesPage({
       .select("id, email, role, status, created_at")
       .single();
     if (error) {
-      say(`Gagal: ${error.message}`);
+      say(`${t("adminReminderFail")} ${error.message}`);
       return false;
     }
     setInviteList((prev) => [
@@ -87,7 +95,7 @@ export function ClassesPage({
     const msg = `Anda dijemput menjadi ${roleText} di Pesan Cikgu. Daftar di ${window.location.origin}/ dengan emel ${inv.email}.`;
     try {
       await navigator.clipboard.writeText(msg);
-      say("Pautan jemputan disalin");
+      say(t("adminInviteCopied"));
     } catch {
       say("Gagal menyalin");
     }
@@ -100,14 +108,20 @@ export function ClassesPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
-            {classes.length} kelas · {teacherCount} cikgu ·{" "}
-            {classes.reduce((a, c) => a + c.parents, 0)} ibu bapa
+            {classes.length} {t("adminColClass").toLowerCase()} · {teacherCount} {t("adminRoleTeacher").toLowerCase()} ·{" "}
+            {parentsJoined} {t("adminParentsInClass")}
+            {parentCount > parentsJoined && (
+              <span className="font-bold text-[#8A4B08]">
+                {" "}
+                · {parentCount - parentsJoined} {t("adminNotJoined")}
+              </span>
+            )}
           </div>
-          <h1 className="mt-0.5 font-heading text-3xl font-black">Kelas &amp; akaun</h1>
+          <h1 className="mt-0.5 font-heading text-3xl font-black">{t("adminKelasTitle")}</h1>
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="flex h-12 items-center rounded-2xl bg-[#2563EB] px-5 text-[15px] font-black text-white shadow-[0_5px_0_#1A47B0] transition active:scale-[0.98]"
+          className="flex h-12 items-center rounded-2xl bg-[#6D28D9] px-5 text-[15px] font-black text-white shadow-[0_5px_0_#4C1D95] transition active:scale-[0.98]"
         >
           + Tambah akaun
         </button>
@@ -121,8 +135,8 @@ export function ClassesPage({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          aria-label="Cari kelas atau guru"
-          placeholder="Cari kelas atau guru"
+          aria-label={t("adminSearchPh")}
+          placeholder={t("adminSearchPh")}
           className="min-w-0 flex-1 border-none bg-transparent text-[15px] font-bold text-[#1F2937] outline-none placeholder:text-[#5B6475]"
         />
       </label>
@@ -131,11 +145,11 @@ export function ClassesPage({
         <table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
             <tr className="bg-[#FBFCFE] text-left text-xs font-black text-[#5B6475]">
-              <th className="px-4 py-3.5">KELAS</th>
-              <th className="px-4 py-3.5">GURU KELAS</th>
-              <th className="px-4 py-3.5">MURID</th>
-              <th className="px-4 py-3.5">IBU BAPA BERDAFTAR</th>
-              <th className="px-4 py-3.5">KADAR BACAAN</th>
+              <th className="px-4 py-3.5">{t("adminColClass")}</th>
+              <th className="px-4 py-3.5">{t("adminColTeacher")}</th>
+              <th className="px-4 py-3.5">{t("adminColStudents")}</th>
+              <th className="px-4 py-3.5">{t("adminColParents")}</th>
+              <th className="px-4 py-3.5">{t("adminColRate")}</th>
             </tr>
           </thead>
           <tbody>
@@ -150,7 +164,7 @@ export function ClassesPage({
                   </span>
                   {c.parents < c.students && (
                     <span className="ml-1.5 rounded-full bg-[#FFF2D1] px-2 py-0.5 text-xs font-black text-[#8A4B08]">
-                      {c.students - c.parents} belum daftar
+                      {c.students - c.parents} {t("adminWaiting").toLowerCase()}
                     </span>
                   )}
                 </td>
@@ -178,14 +192,16 @@ export function ClassesPage({
       </div>
       {rows.length === 0 ? (
         <p className="m-0 text-sm font-bold text-[#5B6475]">
-          {classes.length === 0 ? "Belum ada kelas." : "Tiada kelas sepadan."}
+          {classes.length === 0 ? t("adminNoClasses") : t("adminNotMatching")}
         </p>
       ) : null}
 
-      {inviteList.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-[20px] border-2 border-[#ECEEF3] p-4">
-          <h2 className="m-0 text-[15px] font-black">Jemputan</h2>
-          {inviteList.map((inv) => (
+      <div className="flex flex-col gap-2 rounded-[20px] border-2 border-[#ECEEF3] p-4">
+        <h2 className="m-0 text-[15px] font-black">{t("adminInvites")}</h2>
+        {inviteList.length === 0 ? (
+          <p className="m-0 text-sm font-bold text-[#5B6475]">{t("adminNoInvites")}</p>
+        ) : (
+          inviteList.map((inv) => (
             <div
               key={inv.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8F9FC] p-3"
@@ -193,7 +209,7 @@ export function ClassesPage({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-extrabold text-[#1F2937]">{inv.email}</span>
                 <span className="text-xs font-bold text-[#5B6475]">
-                  {inv.role === "teacher" ? "Cikgu" : "Ibu bapa"} ·{" "}
+                  {inv.role === "teacher" ? t("adminRoleTeacher") : t("adminRoleParent")} ·{" "}
                   {new Date(inv.created_at).toLocaleDateString("ms-MY")}
                 </span>
               </span>
@@ -208,14 +224,14 @@ export function ClassesPage({
               </span>
               <button
                 onClick={() => copyInviteLink(inv)}
-                className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#1D4ED8] shadow-[0_2px_0_#DCE7FF]"
+                className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#6D28D9] shadow-[0_2px_0_#E9D5FF]"
               >
                 Salin pautan jemputan
               </button>
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </div>
 
       {modalOpen && (
         <AddAccountModal
@@ -224,7 +240,7 @@ export function ClassesPage({
           onSave={async (email, role, classId) => {
             if (await saveInvite(email, role, classId)) {
               setModalOpen(false);
-              say("Jemputan disimpan");
+              say(t("adminInviteSaved"));
             }
           }}
         />
@@ -251,6 +267,7 @@ function AddAccountModal({
   onClose: () => void;
   onSave: (email: string, role: Role, classId: string | null) => Promise<void>;
 }) {
+  const { t } = useLanguage();
   const [role, setRole] = useState<Role>("teacher");
   const [email, setEmail] = useState("");
   const [classId, setClassId] = useState<string>("");
@@ -274,7 +291,7 @@ function AddAccountModal({
         <h2 className="m-0 font-heading text-[22px] font-black">Tambah akaun</h2>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[15px] font-black">Peranan</span>
+          <span className="text-[15px] font-black">{t("adminRole")}</span>
           <div className="flex gap-2.5">
             {(["teacher", "parent"] as Role[]).map((r) => (
               <button
@@ -283,11 +300,11 @@ function AddAccountModal({
                 aria-pressed={role === r}
                 className={`h-11 flex-1 rounded-2xl border-2 text-[15px] font-black transition active:scale-[0.98] ${
                   role === r
-                    ? "border-[#2563EB] bg-[#EAF2FF] text-[#1D4ED8]"
+                    ? "border-[#6D28D9] bg-[#F1EBFF] text-[#6D28D9]"
                     : "border-[#ECEEF3] bg-white text-[#374151]"
                 }`}
               >
-                {r === "teacher" ? "Cikgu" : "Ibu bapa"}
+                {r === "teacher" ? t("adminRoleTeacher") : t("adminRoleParent")}
               </button>
             ))}
           </div>
@@ -312,7 +329,7 @@ function AddAccountModal({
               onChange={(e) => setClassId(e.target.value)}
               className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] bg-white px-3.5 text-base font-bold text-[#1F2937] outline-none"
             >
-              <option value="">— Tiada —</option>
+              <option value="">{t("adminNone")}</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -339,7 +356,7 @@ function AddAccountModal({
               }
             }}
             disabled={!valid}
-            className="h-[50px] flex-1 rounded-2xl bg-[#2563EB] text-[15px] font-black text-white shadow-[0_5px_0_#1A47B0] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="h-[50px] flex-1 rounded-2xl bg-[#6D28D9] text-[15px] font-black text-white shadow-[0_5px_0_#4C1D95] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
           >
             {busy ? "Menyimpan…" : "Simpan"}
           </button>

@@ -107,6 +107,8 @@ export interface AdminStats {
   weekLabel: string;
   classes: AdminClassRow[];
   parentCount: number;
+  /** parents linked to at least one class (distinct) */
+  parentsJoined: number;
   studentCount: number;
   /** null = "Tiada borang lagi" */
   formsSignedPct: number | null;
@@ -258,10 +260,18 @@ export async function fetchAdminStats(): Promise<AdminStats> {
     readPct: parentCount > 0 ? Math.round(((readsByMessage.get(m.id) ?? 0) / parentCount) * 100) : null,
   }));
 
+  // Distinct parents actually linked to a class via parent_children.
+  const parentsJoined = new Set(
+    (parentChildren ?? [])
+      .map((pc) => pc.parent_id)
+      .filter((pid) => (profiles ?? []).some((p) => p.id === pid && p.role === "parent"))
+  ).size;
+
   return {
     weekLabel,
     classes: classRows,
     parentCount,
+    parentsJoined,
     studentCount: children?.length ?? 0,
     formsSignedPct,
     messagesThisWeek,
