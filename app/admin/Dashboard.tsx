@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { MessageActions } from "@/app/teacher/components/MessageActions";
 import type { MessageCategory } from "@/lib/types";
 import type { AdminStats, AdminClassRow } from "./gate";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
@@ -274,33 +273,57 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
           </div>
 
           <div className="flex flex-col gap-2.5 rounded-3xl border-2 border-[#ECEEF3] p-[18px]">
-            <h2 className="m-0 text-[17px] font-black">{t("adminLatestNotices")}</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="m-0 text-[17px] font-black">{t("adminLatestNotices")}</h2>
+              <a
+                href="/admin/notis"
+                className="text-xs font-black text-[#6D28D9] underline hover:no-underline"
+              >
+                {t("adminSeeAll")}
+              </a>
+            </div>
             {stats.notices.length === 0 ? (
               <p className="m-0 text-sm font-bold text-[#5B6475]">Belum ada notis sekolah.</p>
             ) : (
-              stats.notices.map((n) => (
-                <div
-                  key={n.id}
-                  className="flex items-start gap-2.5 border-b-2 border-[#F3F5F9] py-2"
-                >
-                  <span
-                    className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-black ${
-                      KIND_LABELS[n.category as MessageCategory]?.cls ??
-                      "bg-[#F3F5F9] text-[#5B6475]"
-                    }`}
+              stats.notices.map((n) => {
+                // Urgent school notices are "Kecemasan" regardless of category.
+                const isEmergency = n.priority === "urgent";
+                const label = isEmergency
+                  ? "Kecemasan"
+                  : n.category === "Announcement"
+                    ? "Cuti"
+                    : n.category === "Event"
+                      ? "Acara"
+                      : (KIND_LABELS[n.category as MessageCategory]?.label ?? n.category);
+                const badgeCls = isEmergency
+                  ? "bg-[#B42318] text-white"
+                  : n.category === "Announcement"
+                    ? "bg-[#E6EFFF] text-[#1D4ED8]"
+                    : n.category === "Event"
+                      ? "bg-[#E2F7EA] text-[#047857]"
+                      : (KIND_LABELS[n.category as MessageCategory]?.cls ?? "bg-[#F3F5F9] text-[#5B6475]");
+                return (
+                  <div
+                    key={n.id}
+                    className="flex items-start gap-2.5 border-b-2 border-[#F3F5F9] py-2"
                   >
-                    {KIND_LABELS[n.category as MessageCategory]?.label ?? n.category}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-sm font-extrabold">{n.title}</span>
-                    <span className="text-xs font-bold text-[#5B6475]">
-                      {fmtDate(n.created_at)} ·{" "}
-                      {n.readPct === null ? "—" : `${n.readPct}% dibaca`}
+                    <span
+                      className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-black ${badgeCls}`}
+                    >
+                      {label}
                     </span>
-                  </span>
-                  <MessageActions messageId={n.id} className="flex-none" />
-                </div>
-              ))
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="truncate text-sm font-extrabold" title={n.title}>
+                        {n.title}
+                      </span>
+                      <span className="text-xs font-bold text-[#5B6475]">
+                        {fmtDate(n.created_at)} ·{" "}
+                        {n.readPct === null ? "—" : `${n.readPct}% dibaca`}
+                      </span>
+                    </span>
+                  </div>
+                );
+              })
             )}
           </div>
         </section>
