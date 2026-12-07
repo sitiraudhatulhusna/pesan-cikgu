@@ -13,4 +13,6 @@ export interface Session {
   name: string;
   email: string;
   role: Role;
+  /** Teacher sign-up choice; false for parents/admin. */
+  teacher?: { isClassTeacher: boolean };
 }

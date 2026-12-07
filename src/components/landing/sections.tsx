@@ -11,7 +11,7 @@ export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`flex items-center gap-2 ${className}`}>
       <BrandMark size={40} />
-      <span className="font-heading text-xl font-extrabold text-ink">
+      <span className="font-heading text-lg font-extrabold text-ink sm:text-xl">
         Pesan Cikgu
       </span>
     </span>
@@ -93,14 +93,32 @@ export function Header({
             </>
           ) : null}
         </div>
-        <button
-          className="flex h-11 w-11 items-center justify-center rounded-input border-2 border-line text-xl md:hidden"
-          aria-label="Menu"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? "✕" : "☰"}
-        </button>
+        {/* Mobile/tablet: compact Log masuk / Masuk portal next to the hamburger. */}
+        <div className="flex items-center justify-end gap-2 md:hidden">
+          {ready && session ? (
+            <Link
+              href={portalPath(session.role)}
+              className="flex h-11 items-center justify-center rounded-[14px] border-2 border-[#E2E5EC] bg-white px-3.5 text-[15px] font-extrabold text-ink"
+            >
+              {t.enterPortal}
+            </Link>
+          ) : ready ? (
+            <button
+              onClick={() => onAuth("login", null)}
+              className="flex h-11 items-center justify-center rounded-[14px] border-2 border-[#E2E5EC] bg-white px-3.5 text-[15px] font-extrabold text-ink"
+            >
+              {t.login}
+            </button>
+          ) : null}
+          <button
+            className="flex h-11 w-11 items-center justify-center rounded-input border-2 border-line text-xl"
+            aria-label="Menu"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? "✕" : "☰"}
+          </button>
+        </div>
       </div>
       {open && (
         <div className="animate-pop-in grid gap-3 border-t border-line-soft px-4 py-4 md:hidden">
@@ -462,14 +480,6 @@ export function Footer() {
     <footer className="border-t border-line-soft py-10">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm font-bold text-muted md:flex-row">
         <span>{t.footerRights}</span>
-        <div className="flex gap-6">
-          <a href="#privasi" className="underline hover:text-ink">
-            {t.footerPrivacy}
-          </a>
-          <a href="mailto:admin@sktamanceria.edu.my" className="underline hover:text-ink">
-            {t.footerContact}
-          </a>
-        </div>
       </div>
     </footer>
   );
