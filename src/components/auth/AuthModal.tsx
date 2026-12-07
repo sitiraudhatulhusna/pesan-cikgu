@@ -3,7 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
-import { sendOtp, verifyOtp, ensureProfileName, type Role, type Session } from "@/services/auth";
+import {
+  signUp,
+  resendSignupCode,
+  signInWithPassword,
+  requestPasswordReset,
+  verifyOtp,
+  updatePassword,
+  authErrorMessage,
+  ensureProfileName,
+  type Role,
+  type Session,
+} from "@/services/auth";
 import {
   TEACHER_CLASSES,
   TEACHER_ROLES,
@@ -28,20 +39,28 @@ const stepColors: Record<Role, { header: string; chip: string }> = {
   admin: { header: "bg-primary text-white", chip: "bg-primary/10 text-primary" },
 };
 
-type Step = "role" | "details" | "otp" | "success";
+/**
+ * Login steps: role → login (email + password) → success.
+ *   forgot sub-flow: forgot (email) → recovery OTP → new password → success.
+ * Signup steps: role → details (name, email, passwords, class, consent) →
+ *   signup OTP (email confirmation) → success.
+ */
+type Step = "role" | "login" | "forgot" | "recoveryOtp" | "newPassword" | "details" | "signupOtp" | "success";
 
 export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   const { t, lang, setLang } = useLang();
   const { refresh } = useAuth();
-  const [step, setStep] = useState<Step>(mode === "login" && role ? "details" : "role");
+  const [step, setStep] = useState<Step>(mode === "login" && role ? "login" : "role");
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // details form
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState(""); // eslint-disable-line @typescript-eslint/no-unused-vars -- kept for the parent form variant
-  const [schoolCode, setSchoolCode] = useState(""); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [teacherType, setTeacherType] = useState<"class" | "subject" | "cca">("class");
   const [classes, setClasses] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
@@ -62,57 +81,18 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
 
   // resend countdown
   useEffect(() => {
-    if (step !== "otp" || resendIn <= 0) return;
+    if ((step !== "signupOtp" && step !== "recoveryOtp") || resendIn <= 0) return;
     const id = setTimeout(() => setResendIn((s) => s - 1), 1000);
     return () => clearTimeout(id);
   }, [step, resendIn]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset countdown when entering the OTP step
-    if (step === "otp" && resendIn === 0) setResendIn(45);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset countdown when entering an OTP step
+    if ((step === "signupOtp" || step === "recoveryOtp") && resendIn === 0) setResendIn(45);
   }, [step, resendIn]);
 
-  const startOtp = async () => {
-    setBusy(true);
-    setOtp("");
-    setOtpError(null);
-    try {
-      // Signup carries role + full_name so the handle_new_user trigger
-      // creates the right profiles row; login must not create users.
-      await sendOtp(
-        email,
-        mode === "signup"
-          ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
-          : undefined,
-      );
-      setStep("otp");
-    } catch (err) {
-      showToast((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const validateDetails = (): boolean => {
-    const e: Record<string, string> = {};
-    if (mode === "signup" && name.trim().length <= 2) e.name = t.errorName;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = t.errorEmail;
-    if (mode === "signup" && activeRole === "teacher") {
-      if (classes.length === 0) e.classes = t.errorChild;
-      if (!consent) e.consent = t.errorConsent;
-    }
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const submitDetails = async () => {
-    if (!validateDetails()) return;
-    await startOtp();
-  };
-
-  // After OTP verification the Supabase session exists; read the profile
-  // (the handle_new_user trigger created it on signup) and finish.
-  const finishAuth = async () => {
+  /** Reads profiles.role after login/verification and routes by it. */
+  const finishAuth = async (): Promise<"ok" | "not-admin" | "no-profile"> => {
     const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     const {
@@ -120,8 +100,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     } = await supabase.auth.getUser();
     if (!user) {
       setOtpError(t.otpErrorWrong);
-      setBusy(false);
-      return;
+      return "no-profile";
     }
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
@@ -131,14 +110,12 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
 
     const profileRole = (profile?.role as Role | undefined) ?? activeRole;
 
-    // Admin login: only admins proceed. Anyone else stays signed in on their
-    // own portal (no sign-out) — tell them this is not the admin form.
-    if (activeRole === "admin") {
+    // Admin login: only admins proceed to /admin. Anyone else stays signed
+    // in on their own portal (no sign-out) — this is not the admin form.
+    if (activeRole === "admin" && step !== "newPassword") {
       if (profileError || !profile) {
-        setOtp("");
         setOtpError(t.loginAdminNotFound);
-        setBusy(false);
-        return;
+        return "no-profile";
       }
       if (profileRole !== "admin") {
         setSession({
@@ -148,10 +125,8 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
           role: profileRole,
         });
         refresh();
-        setOtp("");
         setOtpError(t.loginNotAdmin);
-        setBusy(false);
-        return;
+        return "not-admin";
       }
     }
 
@@ -163,45 +138,135 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     });
     refresh();
     setStep("success");
-    setBusy(false);
+    return "ok";
   };
 
-  const verify = async (code: string) => {
+  /** LOGIN: email + password → route by profiles.role. */
+  const submitLogin = async () => {
+    setBusy(true);
+    setOtpError(null);
+    try {
+      await signInWithPassword(email, password);
+      await finishAuth();
+    } catch (err) {
+      setOtpError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** FORGOT: send the recovery code. */
+  const submitForgot = async () => {
+    setBusy(true);
+    setOtpError(null);
+    try {
+      await requestPasswordReset(email);
+      setOtp("");
+      setStep("recoveryOtp");
+    } catch (err) {
+      setOtpError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** FORGOT: verify the recovery code → new-password step. */
+  const verifyRecovery = async (code: string) => {
     setOtpError(null);
     setBusy(true);
     try {
-      await verifyOtp(email, code);
+      await verifyOtp(email, code, "recovery");
+      setStep("newPassword");
+    } catch (err) {
+      setOtp("");
+      setOtpError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** FORGOT: set the new password → logged in → portal. */
+  const submitNewPassword = async () => {
+    const e: Record<string, string> = {};
+    if (password.length < 8) e.password = t.errorPasswordLength;
+    if (password !== confirmPassword) e.confirmPassword = t.errorPasswordMismatch;
+    setErrors(e);
+    if (Object.keys(e).length > 0) return;
+    setBusy(true);
+    try {
+      await updatePassword(password);
+      await finishAuth();
+    } catch (err) {
+      setOtpError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** SIGNUP: validate then create the account (Supabase emails the code). */
+  const submitDetails = async () => {
+    const e: Record<string, string> = {};
+    if (name.trim().length <= 2) e.name = t.errorName;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = t.errorEmail;
+    if (password.length < 8) e.password = t.errorPasswordLength;
+    if (password !== confirmPassword) e.confirmPassword = t.errorPasswordMismatch;
+    if (activeRole === "teacher") {
+      if (classes.length === 0) e.classes = t.errorChild;
+      if (!consent) e.consent = t.errorConsent;
+    }
+    setErrors(e);
+    if (Object.keys(e).length > 0) return;
+
+    setBusy(true);
+    try {
+      await signUp(email, password, {
+        role: activeRole === "teacher" ? "teacher" : "parent",
+        full_name: name.trim(),
+      });
+      setOtp("");
+      setStep("signupOtp");
+    } catch (err) {
+      setErrors({ email: authErrorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** SIGNUP: verify the email-confirmation code → logged in → portal. */
+  const verifySignup = async (code: string) => {
+    setOtpError(null);
+    setBusy(true);
+    try {
+      await verifyOtp(email, code, "signup");
       // Backfill full_name for profiles created before metadata was sent.
-      if (mode === "signup") await ensureProfileName(name.trim());
+      await ensureProfileName(name.trim());
       await finishAuth();
     } catch (err) {
       setOtp("");
-      showToast((err as Error).message);
-      setOtpError(t.otpErrorWrong);
+      setOtpError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
   };
 
   const headerCls = stepColors[activeRole];
-  const stepNumber = step === "details" ? 1 : step === "otp" ? 2 : 3;
-  const valid =
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
-    (mode === "login" ||
-      (activeRole === "parent"
-        ? true
-        : classes.length > 0 && consent));
 
   const roleHeader =
     step === "role"
       ? mode === "login"
         ? t.authLoginRoleTitle
         : t.authRoleTitle
-      : mode === "login"
-        ? t.authLoginTitle
-        : activeRole === "parent"
-          ? t.authSignupParentTitle
-          : t.authSignupTeacherTitle;
+      : step === "forgot"
+        ? t.forgotTitle
+        : step === "newPassword"
+          ? t.setPasswordTitle
+          : step === "login"
+            ? t.authLoginTitle
+            : activeRole === "parent"
+              ? t.authSignupParentTitle
+              : activeRole === "teacher"
+                ? t.authSignupTeacherTitle
+                : t.authLoginTitle;
 
   return (
     <Modal open onClose={onClose} labelledBy="auth-modal-title">
@@ -214,9 +279,14 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
           <h2 id="auth-modal-title" className="text-xl font-extrabold">
             {roleHeader}
           </h2>
-          {step !== "role" && step !== "success" && mode === "signup" && (
+          {step === "details" && mode === "signup" && (
             <p className="text-sm font-bold opacity-80">
-              {t.authStepOf(stepNumber, 3)}
+              {t.authStepOf(1, 2)}
+            </p>
+          )}
+          {step === "signupOtp" && (
+            <p className="text-sm font-bold opacity-80">
+              {t.authStepOf(2, 2)}
             </p>
           )}
         </div>
@@ -248,7 +318,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               color="parent"
               onClick={() => {
                 onSwitchMode(mode, "parent");
-                setStep("details");
+                setStep(mode === "login" ? "login" : "details");
               }}
             />
             <RoleCard
@@ -257,7 +327,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               color="teacher"
               onClick={() => {
                 onSwitchMode(mode, "teacher");
-                setStep("details");
+                setStep(mode === "login" ? "login" : "details");
               }}
             />
             {mode === "login" && (
@@ -266,8 +336,9 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                 className="mt-2 text-center text-sm font-extrabold text-primary underline"
                 onClick={() => {
                   onSwitchMode("login", "admin");
-                  setStep("details");
+                  setStep("login");
                   setEmail("");
+                  setPassword("");
                 }}
               >
                 {t.authAdminLink}
@@ -276,35 +347,16 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
           </div>
         )}
 
-        {/* STEP: details */}
-        {step === "details" && (
+        {/* STEP: login (email + password) */}
+        {step === "login" && (
           <form
             className="grid gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              submitDetails();
+              submitLogin();
             }}
           >
-            {/* Admin login needs only the email — no name/consent fields. */}
-            {activeRole !== "admin" && (
-              <Field label={t.fullName} error={errors.name}>
-                <input
-                  className={inputClass}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoComplete="name"
-                  required
-                />
-              </Field>
-            )}
-
-            <Field
-              label={t.email}
-              error={
-                errors.email ??
-                (mode === "signup" && activeRole === "parent" ? undefined : undefined)
-              }
-            >
+            <Field label={t.email}>
               <input
                 className={inputClass}
                 type="email"
@@ -314,15 +366,333 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                 required
               />
               <span className="mt-1 block text-xs font-semibold text-muted">
-                {mode === "login"
-                  ? t.emailHintOtp
-                  : activeRole === "teacher"
-                    ? t.emailHintSchool
-                    : t.emailHintOtp}
+                {t.emailHintPassword}
               </span>
             </Field>
 
-            {activeRole === "teacher" && mode === "signup" && (
+            <Field label={t.password}>
+              <div className="relative">
+                <input
+                  className={inputClass}
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-pressed={showPassword}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-muted underline"
+                >
+                  {showPassword ? t.hidePassword : t.showPassword}
+                </button>
+              </div>
+            </Field>
+
+            {otpError && (
+              <p role="alert" className="text-sm font-bold text-red-500">
+                {otpError}
+              </p>
+            )}
+
+            <ChunkyButton
+              type="submit"
+              color={activeRole === "teacher" ? "purple" : "blue"}
+              loading={busy}
+              className="w-full"
+            >
+              {t.login}
+            </ChunkyButton>
+
+            <p className="text-center">
+              <button
+                type="button"
+                className="text-sm font-extrabold text-primary underline"
+                onClick={() => {
+                  setOtpError(null);
+                  setPassword("");
+                  setStep("forgot");
+                }}
+              >
+                {t.forgotPassword}
+              </button>
+            </p>
+
+            <p className="text-center text-sm font-bold text-muted">
+              {t.noAccount}{" "}
+              <button
+                type="button"
+                className="text-primary underline"
+                onClick={() => {
+                  onSwitchMode("signup", role);
+                  setStep("role");
+                }}
+              >
+                {t.register}
+              </button>
+            </p>
+          </form>
+        )}
+
+        {/* STEP: forgot password (email) */}
+        {step === "forgot" && (
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitForgot();
+            }}
+          >
+            <p className="text-center font-semibold text-muted">{t.forgotText}</p>
+            <Field label={t.email}>
+              <input
+                className={inputClass}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </Field>
+
+            {otpError && (
+              <p role="alert" className="text-sm font-bold text-red-500">
+                {otpError}
+              </p>
+            )}
+
+            <ChunkyButton type="submit" color="blue" loading={busy} className="w-full">
+              {t.sendResetCode}
+            </ChunkyButton>
+
+            <p className="text-center">
+              <button
+                type="button"
+                className="text-sm font-extrabold text-muted underline"
+                onClick={() => {
+                  setOtpError(null);
+                  setStep("login");
+                }}
+              >
+                {t.backToLogin}
+              </button>
+            </p>
+          </form>
+        )}
+
+        {/* STEP: recovery OTP */}
+        {step === "recoveryOtp" && (
+          <div className="grid gap-5">
+            <h3 className="text-center text-lg font-extrabold">{t.otpTitle}</h3>
+            <p className="text-center font-semibold text-muted">{t.otpRecoveryText}</p>
+            <OtpInput
+              value={otp}
+              onChange={(v) => {
+                setOtp(v);
+                setOtpError(null);
+              }}
+              onComplete={verifyRecovery}
+              disabled={busy}
+            />
+            {otpError && (
+              <p role="alert" className="text-center text-sm font-bold text-red-500">
+                {otpError}
+              </p>
+            )}
+            {busy && (
+              <p className="flex items-center justify-center gap-2 text-sm font-bold text-muted">
+                <Spinner /> {t.loading}
+              </p>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <ChunkyButton
+                color="ghost"
+                onClick={() => {
+                  setOtpError(null);
+                  setStep("forgot");
+                }}
+                disabled={busy}
+              >
+                {t.back}
+              </ChunkyButton>
+              {resendIn > 0 ? (
+                <span className="text-sm font-bold text-muted">
+                  {t.otpResendIn(resendIn)}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="text-sm font-extrabold text-primary underline"
+                  onClick={async () => {
+                    try {
+                      await requestPasswordReset(email);
+                      setResendIn(45);
+                      setOtp("");
+                      showToast(t.otpResentToast);
+                    } catch (err) {
+                      showToast(authErrorMessage(err));
+                    }
+                  }}
+                >
+                  {t.otpResend}
+                </button>
+              )}
+            </div>
+            <ChunkyButton
+              color="blue"
+              className="w-full"
+              disabled={otp.replace(/ /g, "").length !== 6}
+              loading={busy}
+              onClick={() => verifyRecovery(otp.replace(/ /g, ""))}
+            >
+              {t.otpVerifyLogin}
+            </ChunkyButton>
+          </div>
+        )}
+
+        {/* STEP: new password (after recovery) */}
+        {step === "newPassword" && (
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitNewPassword();
+            }}
+          >
+            <p className="text-center font-semibold text-muted">{t.setPasswordText}</p>
+            <Field label={t.newPassword} error={errors.password}>
+              <div className="relative">
+                <input
+                  className={inputClass}
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-pressed={showPassword}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-muted underline"
+                >
+                  {showPassword ? t.hidePassword : t.showPassword}
+                </button>
+              </div>
+            </Field>
+            <Field label={t.confirmNewPassword} error={errors.confirmPassword}>
+              <div className="relative">
+                <input
+                  className={inputClass}
+                  type={showConfirm ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((s) => !s)}
+                  aria-pressed={showConfirm}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-muted underline"
+                >
+                  {showConfirm ? t.hidePassword : t.showPassword}
+                </button>
+              </div>
+            </Field>
+
+            {otpError && (
+              <p role="alert" className="text-sm font-bold text-red-500">
+                {otpError}
+              </p>
+            )}
+
+            <ChunkyButton type="submit" color="blue" loading={busy} className="w-full">
+              {t.savePassword}
+            </ChunkyButton>
+          </form>
+        )}
+
+        {/* STEP: signup details (name, email, passwords, class, consent) */}
+        {step === "details" && (
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitDetails();
+            }}
+          >
+            <Field label={t.fullName} error={errors.name}>
+              <input
+                className={inputClass}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                required
+              />
+            </Field>
+
+            <Field label={t.email} error={errors.email}>
+              <input
+                className={inputClass}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+              <span className="mt-1 block text-xs font-semibold text-muted">
+                {activeRole === "teacher" ? t.emailHintSchool : t.emailHintPassword}
+              </span>
+            </Field>
+
+            <Field label={t.password} error={errors.password}>
+              <div className="relative">
+                <input
+                  className={inputClass}
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-pressed={showPassword}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-muted underline"
+                >
+                  {showPassword ? t.hidePassword : t.showPassword}
+                </button>
+              </div>
+            </Field>
+
+            <Field label={t.confirmPassword} error={errors.confirmPassword}>
+              <div className="relative">
+                <input
+                  className={inputClass}
+                  type={showConfirm ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((s) => !s)}
+                  aria-pressed={showConfirm}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-muted underline"
+                >
+                  {showConfirm ? t.hidePassword : t.showPassword}
+                </button>
+              </div>
+            </Field>
+
+            {activeRole === "teacher" && (
               <>
                 <Field label={t.teacherRoleLabel}>
                   <div className="flex flex-wrap gap-2">
@@ -377,17 +747,15 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               </>
             )}
 
-            {mode === "signup" && (
-              <label className="flex items-start gap-3 text-sm font-semibold text-muted">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-1 h-5 w-5 accent-[#2f62ee]"
-                />
-                <span>{t.pdpaConsent}</span>
-              </label>
-            )}
+            <label className="flex items-start gap-3 text-sm font-semibold text-muted">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-1 h-5 w-5 accent-[#2f62ee]"
+              />
+              <span>{t.pdpaConsent}</span>
+            </label>
             {errors.consent && (
               <span role="alert" className="text-sm font-bold text-red-500">
                 {errors.consent}
@@ -397,59 +765,41 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
             <ChunkyButton
               type="submit"
               color={activeRole === "teacher" ? "purple" : "blue"}
-              disabled={!valid}
               loading={busy}
               className="w-full"
             >
-              {t.sendOtp}
+              {t.register}
             </ChunkyButton>
 
             <p className="text-center text-sm font-bold text-muted">
-              {mode === "signup" ? (
-                <>
-                  {t.haveAccount}{" "}
-                  <button
-                    type="button"
-                    className="text-primary underline"
-                    onClick={() => {
-                      onSwitchMode("login", role);
-                      setStep("details");
-                    }}
-                  >
-                    {t.login}
-                  </button>
-                </>
-              ) : (
-                <>
-                  {t.noAccount}{" "}
-                  <button
-                    type="button"
-                    className="text-primary underline"
-                    onClick={() => {
-                      onSwitchMode("signup", role);
-                      setStep("role");
-                    }}
-                  >
-                    {t.register}
-                  </button>
-                </>
-              )}
+              {t.haveAccount}{" "}
+              <button
+                type="button"
+                className="text-primary underline"
+                onClick={() => {
+                  onSwitchMode("login", role);
+                  setStep("login");
+                  setPassword("");
+                }}
+              >
+                {t.login}
+              </button>
             </p>
           </form>
         )}
 
-        {/* STEP: OTP */}
-        {step === "otp" && (
+        {/* STEP: signup OTP (email confirmation, once) */}
+        {step === "signupOtp" && (
           <div className="grid gap-5">
             <h3 className="text-center text-lg font-extrabold">{t.otpTitle}</h3>
-            <p className="text-center font-semibold text-muted">{t.otpText(email)}</p>
+            <p className="text-center font-semibold text-muted">{t.otpConfirmEmailText}</p>
             <OtpInput
               value={otp}
               onChange={(v) => {
                 setOtp(v);
                 setOtpError(null);
               }}
-              onComplete={verify}
+              onComplete={verifySignup}
               disabled={busy}
             />
             {otpError && (
@@ -479,15 +829,14 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
                   type="button"
                   className="text-sm font-extrabold text-primary underline"
                   onClick={async () => {
-                    await sendOtp(
-                      email,
-                      mode === "signup"
-                        ? { role: activeRole === "teacher" ? "teacher" : "parent", full_name: name.trim() }
-                        : undefined,
-                    );
-                    setResendIn(45);
-                    setOtp("");
-                    showToast(t.otpResentToast);
+                    try {
+                      await resendSignupCode(email);
+                      setResendIn(45);
+                      setOtp("");
+                      showToast(t.otpResentToast);
+                    } catch (err) {
+                      showToast(authErrorMessage(err));
+                    }
                   }}
                 >
                   {t.otpResend}
@@ -499,9 +848,9 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
               className="w-full"
               disabled={otp.replace(/ /g, "").length !== 6}
               loading={busy}
-              onClick={() => verify(otp.replace(/ /g, ""))}
+              onClick={() => verifySignup(otp.replace(/ /g, ""))}
             >
-              {mode === "signup" ? t.otpVerify : t.otpVerifyLogin}
+              {t.otpVerify}
             </ChunkyButton>
           </div>
         )}
