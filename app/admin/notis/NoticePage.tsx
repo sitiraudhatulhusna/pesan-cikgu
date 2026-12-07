@@ -7,13 +7,13 @@ import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { Message, MessageCategory, MessagePriority } from "@/lib/types";
 
 const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; active: string }[] = [
-  { key: "Announcement", priority: "normal", label: "Cuti", active: "bg-[#E6EFFF] text-[#1D4ED8] border-[#1D4ED8]" },
+  { key: "Announcement", priority: "normal", label: "Cuti", active: "bg-[#E6EFFF] text-[#6D28D9] border-[#6D28D9]" },
   { key: "Event", priority: "normal", label: "Acara", active: "bg-[#E2F7EA] text-[#047857] border-[#047857]" },
   { key: "Announcement", priority: "urgent", label: "Kecemasan", active: "bg-[#FFE4DE] text-[#B42318] border-[#B42318]" },
 ];
 
 const BADGES: Record<MessageCategory, { label: string; cls: string }> = {
-  Announcement: { label: "Cuti", cls: "bg-[#E6EFFF] text-[#1D4ED8]" },
+  Announcement: { label: "Cuti", cls: "bg-[#E6EFFF] text-[#6D28D9]" },
   Homework: { label: "Kerja rumah", cls: "bg-[#FFF7DB] text-[#8A4B08]" },
   Event: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
   Payment: { label: "Bayaran", cls: "bg-[#FFE6EE] text-[#7A0F38]" },
@@ -233,7 +233,7 @@ export function NoticePage({
         className={`h-[54px] rounded-2xl text-base font-black text-white transition active:scale-[0.98] disabled:opacity-50 ${
           isEmergency
             ? "bg-[#D92D20] shadow-[0_5px_0_#A11B12]"
-            : "bg-[#2563EB] shadow-[0_5px_0_#1A47B0]"
+            : "bg-[#6D28D9] shadow-[0_5px_0_#4C1D95]"
         }`}
       >
         {busy ? t("adminSending") : t("adminSend")}
