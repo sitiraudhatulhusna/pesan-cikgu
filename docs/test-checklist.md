@@ -73,6 +73,6 @@ this checklist is written in English for the testers.
 ## F. Known cosmetic gaps (not blockers)
 
 - `/parent` dashboard KPI cards still show `--` (pages themselves are live).
-- `getTeacher().school` is hardcoded "SK Taman Ceria" (no schools table).
+- `getTeacher().school` is "SK Tengku Budriah" from `lib/school.ts` (no schools table).
 - OTP emails: check Supabase Auth → Email templates; in local dev the code
   appears in Supabase Dashboard → Authentication → Logs.

@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { SidebarNav } from "./SidebarNav";
 import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
 
 /**
  * Client shell for the teacher sidebar: brand, BM/EN toggle (same component,
@@ -51,22 +52,33 @@ export function ClassCardBody({
     className: string;
     totalStudents: number;
     registeredParents: number;
+    subjectCount?: number;
   };
 }) {
+  const subjects = teacher.subjectCount ?? 0;
+  const L = useL();
+  const isHomeroom = teacher.className !== "—";
   const { t } = useLanguage();
 
   return (
     <div className="mt-4 flex flex-col gap-1 rounded-[18px] bg-[#F1EBFF] p-3.5 lg:mx-2">
       <span className="text-xs font-black tracking-wide text-[#5B3A99]">
-        {t("tClassCard")}
+        {isHomeroom ? t("tClassCard") : L("GURU SUBJEK", "SUBJECT TEACHER")}
       </span>
       <span className="tp-heading text-2xl font-extrabold leading-tight text-[#3B1A78]">
-        {teacher.className}
+        {isHomeroom ? teacher.className : `${subjects} ${L("subjek", subjects === 1 ? "subject" : "subjects")}`}
       </span>
-      <span className="text-[13px] font-extrabold text-[#5B3A99]">
-        {teacher.totalStudents} {t("tStudents")} · {teacher.registeredParents}{" "}
-        {t("tRegisteredParents")}
-      </span>
+      {isHomeroom && (
+        <span className="text-[13px] font-extrabold text-[#5B3A99]">
+          {teacher.totalStudents} {t("tStudents")} · {teacher.registeredParents}{" "}
+          {t("tRegisteredParents")}
+        </span>
+      )}
+      {isHomeroom && subjects > 0 && (
+        <span className="text-[13px] font-extrabold text-[#5B3A99]">
+          + {subjects} {L("subjek diajar", subjects === 1 ? "subject taught" : "subjects taught")}
+        </span>
+      )}
     </div>
   );
 }

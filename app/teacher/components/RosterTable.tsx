@@ -56,7 +56,9 @@ export function RosterTable({ rows }: { rows: StudentRow[] }) {
               return (
                 <tr key={row.name} className="border-t-2 border-[#F3F5F9]">
                   <td className="px-4 py-2.5 font-black">{row.name}</td>
-                  <td className="px-4 py-2.5 font-bold">{row.parentName}</td>
+                  <td className="px-4 py-2.5 font-bold">
+                    {row.registered ? t("tRegistered") : "—"}
+                  </td>
                   <td className="px-4 py-2.5">
                     <span
                       className="rounded-full px-2.5 py-0.5 text-xs font-black"

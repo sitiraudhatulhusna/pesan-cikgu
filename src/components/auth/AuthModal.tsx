@@ -42,7 +42,16 @@ const stepColors: Record<Role, { header: string; chip: string }> = {
  * Signup steps: role → details (name, email, passwords, class, consent) →
  *   signup OTP (email confirmation) → success.
  */
-type Step = "role" | "login" | "forgot" | "recoveryOtp" | "newPassword" | "details" | "signupOtp" | "success";
+type Step =
+  | "role"
+  | "login"
+  | "forgot"
+  | "recoveryOtp"
+  | "newPassword"
+  | "details"
+  | "signupOtp"
+  | "pending"
+  | "success";
 
 export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   const { t, lang, setLang } = useLang();
@@ -66,6 +75,8 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   const [otpError, setOtpError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(45);
   const [session, setSession] = useState<Session | null>(null);
+  // Teacher account waiting for / refused admin approval.
+  const [approvalState, setApprovalState] = useState<"menunggu" | "ditolak">("menunggu");
 
   const activeRole: Role = role ?? "parent";
 
@@ -87,7 +98,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   }, [step, resendIn]);
 
   /** Reads profiles.role after login/verification and routes by it. */
-  const finishAuth = async (): Promise<"ok" | "not-admin" | "no-profile"> => {
+  const finishAuth = async (): Promise<"ok" | "not-admin" | "no-profile" | "pending"> => {
     const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     const {
@@ -99,11 +110,21 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
     }
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("role, full_name")
+      .select("role, full_name, status")
       .eq("id", user.id)
       .single();
 
     const profileRole = (profile?.role as Role | undefined) ?? activeRole;
+
+    // Teacher accounts must be approved by the school admin first:
+    // sign out again and show the "in verification" notice.
+    if (profileRole === "teacher" && profile?.status && profile.status !== "approved") {
+      await supabase.auth.signOut();
+      refresh();
+      setApprovalState(profile.status === "rejected" ? "ditolak" : "menunggu");
+      setStep("pending");
+      return "pending";
+    }
 
     // Admin login: only admins proceed to /admin. Anyone else stays signed
     // in on their own portal (no sign-out) — this is not the admin form.
@@ -811,6 +832,53 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
         )}
 
         {/* STEP: success */}
+        {/* STEP: teacher account waiting for admin approval */}
+        {step === "pending" && (
+          <div className="grid justify-items-center gap-4 py-4 text-center">
+            <div
+              className={`flex h-20 w-20 items-center justify-center rounded-full text-4xl ${
+                approvalState === "ditolak" ? "bg-[#FFE4DE]" : "bg-[#FFF7DB]"
+              }`}
+              aria-hidden="true"
+            >
+              {approvalState === "ditolak" ? "✕" : "⏳"}
+            </div>
+            <h3 className="text-2xl font-extrabold">
+              {approvalState === "ditolak"
+                ? lang === "ms"
+                  ? "Akaun tidak diluluskan"
+                  : "Account not approved"
+                : lang === "ms"
+                  ? "Akaun dalam proses pengesahan"
+                  : "Account pending verification"}
+            </h3>
+            <p
+              role="alert"
+              className={`rounded-[18px] p-4 text-sm font-bold ${
+                approvalState === "ditolak"
+                  ? "bg-[#FFF5F4] text-[#B42318]"
+                  : "bg-[#FFF7DB] text-[#8A4B08]"
+              }`}
+            >
+              {approvalState === "ditolak"
+                ? lang === "ms"
+                  ? "Admin sekolah tidak meluluskan akaun cikgu ini. Sila hubungi pentadbir sekolah anda."
+                  : "The school admin did not approve this teacher account. Please contact your school administrator."
+                : lang === "ms"
+                  ? "Akaun cikgu anda masih dalam proses pengesahan oleh admin sekolah. Anda boleh log masuk selepas akaun diluluskan."
+                  : "Your teacher account is still being verified by the school admin. You can log in once it is approved."}
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-chunky mt-2 rounded-pill bg-teacher px-8 py-3 font-extrabold text-white"
+              style={{ boxShadow: "0 6px 0 #4C1D95" }}
+            >
+              {lang === "ms" ? "Faham" : "OK"}
+            </button>
+          </div>
+        )}
+
         {step === "success" && session && (
           <div className="grid justify-items-center gap-4 py-4 text-center">
             <div className="animate-pop-in flex h-24 w-24 items-center justify-center rounded-full bg-success text-5xl text-white">
@@ -870,43 +938,5 @@ function RoleCard({
       <span className="block text-xl font-extrabold">{title}</span>
       <span className="mt-1 block font-semibold opacity-80">{text}</span>
     </button>
-  );
-}
-
-/**
- * "Saya guru kelas" checkbox card for the teacher sign-up step.
- * Optional, never blocks submit. Whole card is a labelled checkbox input
- * (keyboard accessible via Space/Enter, visible focus outline).
- */
-function ClassTeacherToggle({
-  checked,
-  onChange,
-  label,
-  helper,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-  helper: string;
-}) {
-  return (
-    <label
-      className={`flex cursor-pointer items-start gap-4 rounded-[20px] border-2 bg-teacher-light p-4 transition ${
-        checked ? "border-teacher" : "border-[#D7C6FB]"
-      }`}
-    >
-      {/* Native checkbox like the PDPA consent one below — reliable tick,
-          keyboard-accessible, no focus-jump. Purple accent. */}
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-1 h-5 w-5 shrink-0 accent-[#6D28D9]"
-      />
-      <span className="flex flex-col gap-1">
-        <span className="text-sm font-extrabold text-teacher-text">{label}</span>
-        <span className="text-xs font-semibold text-teacher-text/80">{helper}</span>
-      </span>
-    </label>
   );
 }

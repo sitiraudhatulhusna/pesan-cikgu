@@ -34,7 +34,7 @@ export function OtpInput({
     <div
       className="flex justify-center gap-2"
       role="group"
-      aria-label={`Kod OTP ${length} digit`}
+      aria-label={`OTP ${length}`}
     >
       {Array.from({ length }, (_, i) => (
         <input

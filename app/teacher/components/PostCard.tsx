@@ -5,6 +5,7 @@ import { Icon, type IconName } from "./Icon";
 import { RemindButton } from "./RemindButton";
 import { MessageActions } from "./MessageActions";
 import { useLanguage, type TranslationKey } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
 
 // Category → [label, chip background, chip/icon color] (prototype C()).
 const CATEGORY: Record<
@@ -40,6 +41,7 @@ export function PostCard({
   /** Show Edit/Padam — only the sender sees them. */
   isOwner?: boolean;
 }) {
+  const L = useL();
   const { t, language } = useLanguage();
   const [labelKey, bg, fg, icon] = CATEGORY[post.category];
   const pct = post.total ? Math.round((post.read / post.total) * 100) : 0;
@@ -91,6 +93,11 @@ export function PostCard({
         <span className="truncate text-base font-black text-[#1F2937]" title={post.title}>
           {post.title}
         </span>
+        {post.targetLabel && (
+          <span className="truncate text-xs font-black text-[#6D28D9]">
+            {targetText(post.targetLabel, L)}
+          </span>
+        )}
         <span className="truncate text-[13px] font-bold text-[#5B6475]">
           {post.dueLabel}
         </span>
@@ -182,4 +189,13 @@ export function PostCard({
       )}
     </article>
   );
+}
+
+/**
+ * Post target key from the data layer: "kelas|1 Amanah" (class-teacher post)
+ * or "subjek|Matematik|2 Bijak" (subject post) → localized label.
+ */
+export function targetText(key: string, L: (ms: string, en: string) => string): string {
+  const [kind, a = "", b = ""] = key.split("|");
+  return kind === "subjek" ? `${a} · ${b}` : `${L("Guru Kelas", "Class teacher")} · ${a}`;
 }

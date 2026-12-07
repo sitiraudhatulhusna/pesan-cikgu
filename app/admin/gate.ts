@@ -87,6 +87,8 @@ export interface AdminClassRow {
   teacher: string;
   students: number;
   parents: number;
+  /** students with at least one registered parent (ibu & bapa count once) */
+  linkedStudents: number;
   messageCount: number;
   /** reads ÷ (messages × parents), 0–100; null when nothing measurable */
   readingRate: number | null;
@@ -172,23 +174,31 @@ export async function fetchAdminStats(): Promise<AdminStats> {
 
   // parents per class, students per class
   const parentsByClass = new Map<string, Set<string>>();
+  const linkedByClass = new Map<string, Set<string>>();
   const studentsByClass = new Map<string, number>();
   for (const pc of parentChildren ?? []) {
     const cls = childClass.get(pc.child_id);
     if (cls) {
       if (!parentsByClass.has(cls)) parentsByClass.set(cls, new Set());
       parentsByClass.get(cls)!.add(pc.parent_id);
+      if (!linkedByClass.has(cls)) linkedByClass.set(cls, new Set());
+      linkedByClass.get(cls)!.add(pc.child_id);
     }
   }
   for (const [, cls] of childClass) {
     studentsByClass.set(cls, (studentsByClass.get(cls) ?? 0) + 1);
   }
 
-  // reads per message
-  const readsByMessage = new Map<string, number>();
+  // Distinct parents who read each message (receipts are per child, so a
+  // parent with two children would otherwise count twice and pass 100%).
+  const readersByMessage = new Map<string, Set<string>>();
   for (const r of reads ?? []) {
-    readsByMessage.set(r.message_id, (readsByMessage.get(r.message_id) ?? 0) + 1);
+    const set = readersByMessage.get(r.message_id) ?? new Set<string>();
+    set.add(r.reader_id);
+    readersByMessage.set(r.message_id, set);
   }
+  const readsByMessage = new Map<string, number>();
+  for (const [id, set] of readersByMessage) readsByMessage.set(id, set.size);
 
   const classRows: AdminClassRow[] = (classes ?? []).map((c) => {
     const classMsgs = (messages ?? []).filter(
@@ -213,6 +223,7 @@ export async function fetchAdminStats(): Promise<AdminStats> {
       teacher: unwrapName(c.teacher),
       students,
       parents,
+      linkedStudents: linkedByClass.get(c.id)?.size ?? 0,
       messageCount: classMsgs.length,
       readingRate,
     };
@@ -257,7 +268,10 @@ export async function fetchAdminStats(): Promise<AdminStats> {
     title: m.title,
     created_at: m.created_at,
     updated_at: (m.updated_at as string | null) ?? null,
-    readPct: parentCount > 0 ? Math.round(((readsByMessage.get(m.id) ?? 0) / parentCount) * 100) : null,
+    readPct:
+      parentCount > 0
+        ? Math.min(100, Math.round(((readsByMessage.get(m.id) ?? 0) / parentCount) * 100))
+        : null,
   }));
 
   // Distinct parents actually linked to a class via parent_children.

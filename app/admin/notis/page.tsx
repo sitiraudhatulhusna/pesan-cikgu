@@ -35,6 +35,7 @@ async function NotisData() {
     .select("id, category, priority, title, deadline, end_date, created_at")
     .eq("audience", "sekolah")
     .eq("sender_id", admin.id)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(10);
 

@@ -144,7 +144,7 @@ export const bm = {
   pdpaConsent:
     "Saya bersetuju data saya diproses mengikut Akta Perlindungan Data Peribadi (PDPA) 2010.",
   classTeacherLabel: "Saya guru kelas",
-  classTeacherHelper: "Peranan guru kelas dan subjek boleh ditetapkan selepas log masuk, di Tugasan Mengajar.",
+  classTeacherHelper: "Akaun cikgu akan disahkan oleh admin sekolah sebelum boleh log masuk. Peranan guru kelas dan subjek ditetapkan selepas log masuk, di Tugasan Mengajar.",
   schoolCode: "Kod sekolah",
   sendOtp: "Hantar kod pengesahan",
   otpTitle: "Semak e-mel anda",
@@ -202,10 +202,10 @@ export const bm = {
   loginAdminNotFound: "Akaun admin tidak dijumpai. Hubungi pentadbir sistem.",
   loginNotAdmin: "Akaun ini bukan akaun admin sekolah.",
   loginDemo: "Log masuk demo",
-  schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
+  schoolVerified: "✓ SK Tengku Budriah",
   childChip: (name: string, cls: string) => `${name} · ${cls}`,
-  teacherChip: () => "Guru kelas · SK Taman Ceria",
-  teacherChipPlain: () => "Cikgu · SK Taman Ceria",
+  teacherChip: () => "Guru kelas · SK Tengku Budriah",
+  teacherChipPlain: () => "Cikgu · SK Tengku Budriah",
 
 
   // portals (placeholders)

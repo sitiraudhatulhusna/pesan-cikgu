@@ -6,15 +6,17 @@ import { MessageActions } from "@/app/teacher/components/MessageActions";
 import type { MessageCategory } from "@/lib/types";
 import type { AdminStats, AdminClassRow } from "./gate";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
+import { friendlyError } from "@/lib/errors";
 
 const READ_THRESHOLD = 75;
 
-const KIND_LABELS: Record<MessageCategory, { label: string; cls: string }> = {
-  Announcement: { label: "Pengumuman", cls: "bg-[#E6EFFF] text-[#6D28D9]" },
-  Homework: { label: "Kerja rumah", cls: "bg-[#FFF7DB] text-[#8A4B08]" },
-  Event: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
-  Payment: { label: "Bayaran", cls: "bg-[#FFE6EE] text-[#7A0F38]" },
-  Consent: { label: "Kebenaran", cls: "bg-[#F1EBFF] text-[#6D28D9]" },
+const KIND_LABELS: Record<MessageCategory, { ms: string; en: string; cls: string }> = {
+  Announcement: { ms: "Pengumuman", en: "Announcement", cls: "bg-[#E6EFFF] text-[#6D28D9]" },
+  Homework: { ms: "Kerja rumah", en: "Homework", cls: "bg-[#FFF7DB] text-[#8A4B08]" },
+  Event: { ms: "Acara", en: "Event", cls: "bg-[#E2F7EA] text-[#047857]" },
+  Payment: { ms: "Bayaran", en: "Payment", cls: "bg-[#FFE6EE] text-[#7A0F38]" },
+  Consent: { ms: "Kebenaran", en: "Consent", cls: "bg-[#F1EBFF] text-[#6D28D9]" },
 };
 
 type Level = "all" | "t1" | "t2";
@@ -28,8 +30,8 @@ const KPI_STYLES = [
   "bg-[#E2F7EA] text-[#065F46] [&>span]:text-[#2F6B55]",
 ];
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("ms-MY", {
+function fmtDate(iso: string, en = false): string {
+  return new Date(iso).toLocaleDateString(en ? "en-GB" : "ms-MY", {
     day: "numeric",
     month: "short",
   });
@@ -39,7 +41,19 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
   const [level, setLevel] = useState<Level>("all");
   const [reminded, setReminded] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const L = useL();
+  // Server builds the week label in BM ("Minggu 7 – 11 Dis 2026").
+  const weekLabel =
+    language === "en"
+      ? stats.weekLabel
+          .replace("Minggu", "Week")
+          .replace(/\bMac\b/, "Mar")
+          .replace(/\bMei\b/, "May")
+          .replace(/\bOgo\b/, "Aug")
+          .replace(/\bOkt\b/, "Oct")
+          .replace(/\bDis\b/, "Dec")
+      : stats.weekLabel;
 
   const classes = stats.classes;
   const LEVELS: { key: Level; label: string }[] = [
@@ -66,7 +80,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     {
       label: t("adminReadRate"),
       big: avg === null ? null : `${avg}`,
-      text: avg === null ? "Tiada data" : undefined,
+      text: avg === null ? L("Tiada data", "No data") : undefined,
       unit: avg === null ? undefined : "%",
       note: avg === null ? t("adminNoMessages") : t("adminAvgAll"),
     },
@@ -74,7 +88,10 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
       label: t("adminParentsRegistered"),
       big: String(stats.parentsJoined),
       unit: t("adminParentsUnit"),
-      note: `${stats.studentCount} murid · melalui kod kelas`,
+      note: L(
+        `${stats.studentCount} murid · melalui kod kelas`,
+        `${stats.studentCount} ${stats.studentCount === 1 ? "student" : "students"} · via class code`,
+      ),
       sub:
         stats.parentCount > stats.parentsJoined
           ? `${stats.parentCount - stats.parentsJoined} ${t("adminNotJoined")}`
@@ -112,7 +129,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
   async function remind(c: AdminClassRow) {
     if (reminded[c.id]) return;
     setReminded((p) => ({ ...p, [c.id]: true }));
-    say(`Ingatan dihantar kepada ${c.teacher}`);
+    say(L(`Ingatan dihantar kepada ${c.teacher}`, `Reminder sent to ${c.teacher}`));
     const supabase = createClient();
     const { error } = await supabase
       .from("class_reminders")
@@ -123,7 +140,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
         delete next[c.id];
         return next;
       });
-      say(`Gagal: ${error.message}`);
+      say(`${L("Gagal", "Failed")}: ${friendlyError(error)}`);
     }
   }
 
@@ -131,14 +148,14 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     <div className="flex flex-col gap-[22px]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-sm font-extrabold text-[#5B6475]">{stats.weekLabel}</div>
+          <div className="text-sm font-extrabold text-[#5B6475]">{weekLabel}</div>
           <h1 className="mt-0.5 font-heading text-3xl font-black">{t("adminSchoolDashboard")}</h1>
         </div>
         <a
           href="/admin/notis"
           className="flex h-12 items-center rounded-2xl bg-[#FFC83D] px-5 text-[15px] font-black text-[#3B2A00] shadow-[0_5px_0_#D9A21A] transition active:scale-[0.98]"
         >
-          + Notis seluruh sekolah
+          {L("+ Notis seluruh sekolah", "+ School-wide notice")}
         </a>
       </div>
 
@@ -174,7 +191,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
       <div className="flex flex-wrap items-start gap-4">
         <section className="flex min-w-0 flex-[2_1_420px] flex-col gap-3.5 rounded-3xl border-2 border-[#ECEEF3] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <h2 className="m-0 text-lg font-black">Kadar bacaan ikut kelas</h2>
+            <h2 className="m-0 text-lg font-black">{L("Kadar bacaan ikut kelas", "Reading rate by class")}</h2>
             <div className="flex gap-1.5 rounded-2xl bg-[#F3F5F9] p-1">
               {LEVELS.map((l) => (
                 <button
@@ -193,10 +210,10 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
             </div>
           </div>
           {classes.length === 0 ? (
-            <p className="m-0 text-sm font-bold text-[#5B6475]">Belum ada kelas.</p>
+            <p className="m-0 text-sm font-bold text-[#5B6475]">{L("Belum ada kelas.", "No classes yet.")}</p>
           ) : bars.length === 0 ? (
             <p className="m-0 text-sm font-bold text-[#5B6475]">
-              Tiada kelas dalam julat tahun ini.
+              {L("Tiada kelas dalam julat tahun ini.", "No classes in this year range.")}
             </p>
           ) : (
             <div className="flex flex-col gap-2.5">
@@ -230,10 +247,10 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
           )}
           <div className="flex flex-wrap gap-4 text-xs font-extrabold text-[#5B6475]">
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#6D28D9]" />75% dan ke atas
+              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#6D28D9]" />{L("75% dan ke atas", "75% and above")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#F59E0B]" />Bawah 75%: perlu perhatian
+              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#F59E0B]" />{L("Bawah 75%: perlu perhatian", "Below 75%: needs attention")}
             </span>
           </div>
         </section>
@@ -243,7 +260,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
             <h2 className="m-0 text-[17px] font-black text-[#3B2A00]">{t("adminNeedsAttention")}</h2>
             {low.length === 0 ? (
               <p className="m-0 text-sm font-bold text-[#6B4E00]">
-                Tiada kelas di bawah 75%. Kerja bagus!
+                {L("Tiada kelas di bawah 75%. Kerja bagus!", "No classes below 75%. Great work!")}
               </p>
             ) : (
               low.map((c) => (
@@ -276,7 +293,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
           <div className="flex flex-col gap-2.5 rounded-3xl border-2 border-[#ECEEF3] p-[18px]">
             <h2 className="m-0 text-[17px] font-black">{t("adminLatestNotices")}</h2>
             {stats.notices.length === 0 ? (
-              <p className="m-0 text-sm font-bold text-[#5B6475]">Belum ada notis sekolah.</p>
+              <p className="m-0 text-sm font-bold text-[#5B6475]">{L("Belum ada notis sekolah.", "No school notices yet.")}</p>
             ) : (
               stats.notices.map((n) => (
                 <div
@@ -289,13 +306,18 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                       "bg-[#F3F5F9] text-[#5B6475]"
                     }`}
                   >
-                    {KIND_LABELS[n.category as MessageCategory]?.label ?? n.category}
+                    {KIND_LABELS[n.category as MessageCategory]
+                      ? L(
+                          KIND_LABELS[n.category as MessageCategory].ms,
+                          KIND_LABELS[n.category as MessageCategory].en,
+                        )
+                      : n.category}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-sm font-extrabold">{n.title}</span>
                     <span className="text-xs font-bold text-[#5B6475]">
-                      {fmtDate(n.created_at)} ·{" "}
-                      {n.readPct === null ? "—" : `${n.readPct}% dibaca`}
+                      {fmtDate(n.created_at, language === "en")} ·{" "}
+                      {n.readPct === null ? "—" : `${n.readPct}% ${L("dibaca", "read")}`}
                     </span>
                   </span>
                   <MessageActions messageId={n.id} className="flex-none" />

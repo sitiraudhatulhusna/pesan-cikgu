@@ -40,3 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 desktop.ini
+# supabase CLI local state (project ref, pooler URL) — never commit
+supabase/.temp/
+supabase/.branches/
+
+# AI session notes
+.ilmu/
+!.env.example

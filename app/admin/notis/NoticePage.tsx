@@ -5,23 +5,26 @@ import { createClient } from "@/lib/supabase/client";
 import { useNotices } from "../NoticesContext";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { Message, MessageCategory, MessagePriority } from "@/lib/types";
+import { useL } from "@/lib/i18n/useL";
 
-const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; active: string }[] = [
-  { key: "Announcement", priority: "normal", label: "Cuti", active: "bg-[#E6EFFF] text-[#6D28D9] border-[#6D28D9]" },
-  { key: "Event", priority: "normal", label: "Acara", active: "bg-[#E2F7EA] text-[#047857] border-[#047857]" },
-  { key: "Announcement", priority: "urgent", label: "Kecemasan", active: "bg-[#FFE4DE] text-[#B42318] border-[#B42318]" },
+// `label` is the stable id (BM); `en` is shown when English is selected.
+const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; en: string; active: string }[] = [
+  { key: "Announcement", priority: "normal", label: "Cuti", en: "Holiday", active: "bg-[#E6EFFF] text-[#6D28D9] border-[#6D28D9]" },
+  { key: "Event", priority: "normal", label: "Acara", en: "Event", active: "bg-[#E2F7EA] text-[#047857] border-[#047857]" },
+  { key: "Announcement", priority: "urgent", label: "Kecemasan", en: "Emergency", active: "bg-[#FFE4DE] text-[#B42318] border-[#B42318]" },
 ];
 
-const BADGES: Record<MessageCategory, { label: string; cls: string }> = {
-  Announcement: { label: "Cuti", cls: "bg-[#E6EFFF] text-[#6D28D9]" },
-  Homework: { label: "Kerja rumah", cls: "bg-[#FFF7DB] text-[#8A4B08]" },
-  Event: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
-  Payment: { label: "Bayaran", cls: "bg-[#FFE6EE] text-[#7A0F38]" },
-  Consent: { label: "Kebenaran", cls: "bg-[#F1EBFF] text-[#6D28D9]" },
+const BADGES: Record<MessageCategory, { label: string; en: string; cls: string }> = {
+  Announcement: { label: "Cuti", en: "Holiday", cls: "bg-[#E6EFFF] text-[#6D28D9]" },
+  Homework: { label: "Kerja rumah", en: "Homework", cls: "bg-[#FFF7DB] text-[#8A4B08]" },
+  Event: { label: "Acara", en: "Event", cls: "bg-[#E2F7EA] text-[#047857]" },
+  Payment: { label: "Bayaran", en: "Payment", cls: "bg-[#FFE6EE] text-[#7A0F38]" },
+  Consent: { label: "Kebenaran", en: "Consent", cls: "bg-[#F1EBFF] text-[#6D28D9]" },
 };
 
+let dateLocale = "ms-MY";
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString(dateLocale, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function dateRange(deadline: string | null, end: string | null): string {
@@ -66,6 +69,8 @@ export function NoticePage({
   const [sentList, setSentList] = useState<SentNotice[]>(initialNotices);
   const { addNotice } = useNotices();
   const { t } = useLanguage();
+  const L = useL();
+  dateLocale = L("ms-MY", "en-GB");
 
   const isEmergency = selected.priority === "urgent";
   const audienceLine = `${t("adminAudience")} ${parentCount} ${t("adminParents")} ${teacherCount} ${t("adminTeachers")}`;
@@ -82,7 +87,7 @@ export function NoticePage({
     setDateError(null);
     setBusy(true);
     setError(null);
-    const finalTitle = title.trim() || "Notis sekolah";
+    const finalTitle = title.trim() || L("Notis sekolah", "School notice");
     const supabase = createClient();
     const { data, error } = await supabase
       .from("messages")
@@ -162,7 +167,7 @@ export function NoticePage({
                 selected.label === k.label ? k.active : "border-[#ECEEF3] bg-white text-[#374151]"
               }`}
             >
-              {k.label}
+              {L(k.label, k.en)}
             </button>
           ))}
         </div>
@@ -259,8 +264,13 @@ export function NoticePage({
               }`}
             >
               {n.priority === "urgent"
-                ? "Kecemasan"
-                : (BADGES[n.category as MessageCategory]?.label ?? n.category)}
+                ? L("Kecemasan", "Emergency")
+                : BADGES[n.category as MessageCategory]
+                  ? L(
+                      BADGES[n.category as MessageCategory].label,
+                      BADGES[n.category as MessageCategory].en,
+                    )
+                  : n.category}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-sm font-extrabold">{n.title}</span>
@@ -279,7 +289,7 @@ export function NoticePage({
       <div className="flex flex-col gap-[18px]">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">{audienceLine}</div>
-          <h1 className="mt-0.5 font-heading text-3xl font-black">Notis seluruh sekolah</h1>
+          <h1 className="mt-0.5 font-heading text-3xl font-black">{L("Notis seluruh sekolah", "School-wide notice")}</h1>
         </div>
         <div className="flex flex-col items-start gap-3 rounded-3xl bg-[#E2F7EA] p-7">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#10A36B]">
@@ -287,23 +297,28 @@ export function NoticePage({
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
           </span>
-          <h2 className="m-0 text-[22px] font-black text-[#065F46]">Notis dihantar</h2>
+          <h2 className="m-0 text-[22px] font-black text-[#065F46]">
+            {L("Notis dihantar", "Notice sent")}
+          </h2>
           <p className="m-0 text-[15px] font-bold text-[#2F6B55]">
-            &quot;{lastTitle}&quot; kini dipaparkan dalam senarai pesanan setiap ibu bapa dan di
-            Notis terkini.
+            &quot;{lastTitle}&quot;{" "}
+            {L(
+              "kini dipaparkan dalam senarai pesanan setiap ibu bapa dan di Notis terkini.",
+              "now appears in every parent's messages and under Latest notices.",
+            )}
           </p>
           <div className="flex flex-wrap gap-2.5">
             <a
               href="/admin"
               className="flex h-[46px] items-center rounded-2xl bg-[#10A36B] px-[18px] text-[15px] font-black text-white"
             >
-              Lihat papan pemuka
+              {L("Lihat papan pemuka", "View dashboard")}
             </a>
             <button
               onClick={reset}
               className="h-[46px] rounded-2xl border-2 border-[#A7E3C3] bg-white px-[18px] text-[15px] font-black text-[#065F46]"
             >
-              Tulis notis lain
+              {L("Tulis notis lain", "Write another notice")}
             </button>
           </div>
         </div>
@@ -315,7 +330,7 @@ export function NoticePage({
     <div className="flex flex-col gap-[18px]">
       <div>
         <div className="text-sm font-extrabold text-[#5B6475]">{audienceLine}</div>
-        <h1 className="mt-0.5 font-heading text-3xl font-black">Notis seluruh sekolah</h1>
+        <h1 className="mt-0.5 font-heading text-3xl font-black">{L("Notis seluruh sekolah", "School-wide notice")}</h1>
       </div>
 
       {/* Form left, sent list right on desktop; stacked on phones. */}

@@ -8,16 +8,21 @@ import {
 } from "../components/ParentPageShell";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
+import { childColor } from "@/lib/childColors";
+import { useL } from "@/lib/i18n/useL";
 
 interface ConsentForm {
   id: string;
   title: string;
   message_id: string | null;
+  class_id: string | null;
 }
 
 interface ChildRow {
   id: string;
   full_name: string;
+  class_id: string | null;
 }
 
 interface ResponseRow {
@@ -29,12 +34,15 @@ interface ResponseRow {
 
 export default function ConsentPage() {
   const { t } = useLanguage();
+  const L = useL();
   const supabase = createClient();
   const [forms, setForms] = useState<ConsentForm[]>([]);
   const [children, setChildren] = useState<ChildRow[]>([]);
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Errors from the answer dialog stay in the dialog (the list stays visible).
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Per-form, per-child answer dialog state.
@@ -52,7 +60,7 @@ export default function ConsentPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setError("Sila log masuk.");
+        setError(L("Sila log masuk.", "Please log in."));
         setLoading(false);
         return;
       }
@@ -68,10 +76,11 @@ export default function ConsentPage() {
       if (childIds.length > 0) {
         const { data: kidsData, error: kidsError } = await supabase
           .from("children")
-          .select("id, full_name")
-          .in("id", childIds);
+          .select("id, full_name, class_id")
+          .in("id", childIds)
+          .order("full_name");
         if (kidsError) {
-          setError(kidsError.message);
+          setError(friendlyError(kidsError));
           setLoading(false);
           return;
         }
@@ -81,22 +90,38 @@ export default function ConsentPage() {
 
       const { data: formRows, error: formError } = await supabase
         .from("consent_forms")
-        .select("id, title, message_id")
+        .select("id, title, message_id, class_id")
         .order("created_at", { ascending: false });
 
       if (formError) {
-        setError(formError.message);
+        setError(friendlyError(formError));
         setLoading(false);
         return;
       }
-      setForms(formRows ?? []);
+      // Hide forms whose teacher message was deleted.
+      const msgIds = (formRows ?? [])
+        .map((f) => f.message_id)
+        .filter((id): id is string => !!id);
+      let liveMsgIds = new Set<string>();
+      if (msgIds.length > 0) {
+        const { data: live } = await supabase
+          .from("messages")
+          .select("id")
+          .in("id", msgIds)
+          .is("deleted_at", null);
+        liveMsgIds = new Set((live ?? []).map((m) => m.id as string));
+      }
+      setForms(
+        (formRows ?? []).filter((f) => !f.message_id || liveMsgIds.has(f.message_id)),
+      );
 
       const { data: respRows, error: respError } = await supabase
         .from("consent_responses")
         .select("id, form_id, child_id, response")
-        .eq("parent_id", user.id);
+        // Per child, not per parent: the other parent may have answered.
+        .in("child_id", kids.length ? kids.map((k) => k.id) : ["00000000-0000-0000-0000-000000000000"]);
 
-      if (respError) setError(respError.message);
+      if (respError) setError(friendlyError(respError));
       setResponses(respRows ?? []);
       setLoading(false);
     }
@@ -109,8 +134,13 @@ export default function ConsentPage() {
     responses.map((r) => [respondedKey(r.form_id, r.child_id), r.response])
   );
 
+  // A class form only concerns the children in that class; a school-wide
+  // form (class_id null) concerns every child.
+  const childrenFor = (form: ConsentForm) =>
+    children.filter((c) => !form.class_id || c.class_id === form.class_id);
+
   const pending = forms.filter((f) =>
-    children.some((c) => !responseMap.has(respondedKey(f.id, c.id)))
+    childrenFor(f).some((c) => !responseMap.has(respondedKey(f.id, c.id)))
   ).length;
   const approved = responses.filter((r) => r.response === "Saya benarkan").length;
   const denied = responses.filter((r) => r.response === "Tidak benarkan").length;
@@ -125,12 +155,13 @@ export default function ConsentPage() {
       response,
       parent_name: parentName.trim(),
       parent_phone: parentPhone.trim(),
-      signature_path: signaturePath.trim() || null,
+      // Typed signature; falls back to the typed full name.
+      signature_path: signaturePath.trim() || parentName.trim(),
     });
 
     setBusyId(null);
     if (error) {
-      setError(error.message);
+      setSubmitError(friendlyError(error));
       return;
     }
     setResponses((prev) => [
@@ -173,7 +204,7 @@ export default function ConsentPage() {
       <div className="mt-5">
         <ParentCard title={t("formsList")}>
           {loading ? (
-            <p className="text-sm text-gray-500">Sedang memuatkan…</p>
+            <p className="text-sm text-gray-500">{L("Sedang memuatkan…", "Loading…")}</p>
           ) : error ? (
             <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">{error}</p>
           ) : forms.length === 0 ? (
@@ -187,14 +218,23 @@ export default function ConsentPage() {
                 >
                   <p className="m-0 text-sm font-extrabold text-[#1F2937]">{form.title}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {children.map((child) => {
+                    {childrenFor(form).map((child) => {
                       const resp = responseMap.get(respondedKey(form.id, child.id));
                       return (
                         <div
                           key={child.id}
-                          className="flex items-center gap-2 rounded-lg bg-[#F8F5FF] px-3 py-2"
+                          className="flex items-center gap-2 rounded-lg px-3 py-2"
+                          style={{ background: childColor(children.findIndex((c) => c.id === child.id)).bg }}
                         >
-                          <span className="text-xs font-extrabold text-[#3B1A78]">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ background: childColor(children.findIndex((c) => c.id === child.id)).dot }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="text-xs font-extrabold"
+                            style={{ color: childColor(children.findIndex((c) => c.id === child.id)).fg }}
+                          >
                             {child.full_name}
                           </span>
                           {resp ? (
@@ -205,14 +245,19 @@ export default function ConsentPage() {
                                   : "text-[#B42318]"
                               }`}
                             >
-                              {resp}
+                              {resp === "Saya benarkan"
+                                ? L("Saya benarkan", "Consented")
+                                : L("Tidak benarkan", "Declined")}
                             </span>
                           ) : (
                             <button
-                              onClick={() => setAnswering({ form, child })}
+                              onClick={() => {
+                                setSubmitError(null);
+                                setAnswering({ form, child });
+                              }}
                               className="rounded-lg bg-[#6D28D9] px-3 py-1.5 text-xs font-black text-white hover:bg-[#5B21B6]"
                             >
-              Jawab
+                              {L("Jawab", "Answer")}
                             </button>
                           )}
                         </div>
@@ -241,11 +286,11 @@ export default function ConsentPage() {
               {answering.form.title}
             </h2>
             <p className="m-0 text-sm font-bold text-[#6B6480]">
-              Untuk: {answering.child.full_name}
+              {L("Untuk", "For")}: {answering.child.full_name}
             </p>
 
             <label className="flex flex-col gap-1.5 text-sm font-black">
-              Nama penuh
+              {L("Nama penuh", "Full name")}
               <input
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
@@ -253,25 +298,27 @@ export default function ConsentPage() {
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-black">
-              No. telefon
+              {L("No. telefon", "Phone number")}
               <input
                 value={parentPhone}
                 onChange={(e) => setParentPhone(e.target.value)}
+                placeholder="012-345 6789"
+                inputMode="tel"
                 className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-black">
-              Tandatangan (nama penuh sebagai tandatangan)
+              {L("Tandatangan (nama penuh sebagai tandatangan)", "Signature (type your full name)")}
               <input
                 value={signaturePath}
                 onChange={(e) => setSignaturePath(e.target.value)}
-                placeholder="Taip nama penuh"
+                placeholder={L("Taip nama penuh", "Type your full name")}
                 className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
               />
             </label>
 
-            {error && (
-              <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>
+            {submitError && (
+              <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-600">{submitError}</p>
             )}
 
             <div className="flex gap-2.5">
@@ -280,21 +327,21 @@ export default function ConsentPage() {
                 disabled={busyId !== null || parentName.trim() === ""}
                 className="h-12 flex-1 rounded-xl bg-[#047857] text-sm font-black text-white disabled:opacity-40"
               >
-                Saya benarkan
+                {L("Saya benarkan", "I consent")}
               </button>
               <button
                 onClick={() => submitResponse("Tidak benarkan")}
                 disabled={busyId !== null || parentName.trim() === ""}
                 className="h-12 flex-1 rounded-xl bg-[#B42318] text-sm font-black text-white disabled:opacity-40"
               >
-                Tidak benarkan
+                {L("Tidak benarkan", "I do not consent")}
               </button>
             </div>
             <button
               onClick={() => setAnswering(null)}
               className="h-10 rounded-xl border-2 border-[#ECEEF3] text-sm font-black text-[#374151]"
             >
-              Batal
+              {L("Batal", "Cancel")}
             </button>
           </div>
         </div>

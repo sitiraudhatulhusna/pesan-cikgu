@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { AdminClassRow } from "../gate";
+import { useL } from "@/lib/i18n/useL";
 
 const READ_THRESHOLD = 75;
 
@@ -40,6 +41,7 @@ export function ClassesPage({
 }) {
   const supabase = createClient();
   const { t } = useLanguage();
+  const L = useL();
   const [q, setQ] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -91,13 +93,22 @@ export function ClassesPage({
   }
 
   async function copyInviteLink(inv: InviteRow) {
-    const roleText = inv.role === "teacher" ? "cikgu" : "ibu bapa";
-    const msg = `Anda dijemput menjadi ${roleText} di Pesan Cikgu. Daftar di ${window.location.origin}/ dengan emel ${inv.email}.`;
+    const url = `${window.location.origin}/`;
+    const msg =
+      inv.role === "teacher"
+        ? L(
+            `Anda dijemput menjadi cikgu di Pesan Cikgu. Daftar di ${url} dengan e-mel ${inv.email}.`,
+            `You are invited to join Pesan Cikgu as a teacher. Sign up at ${url} with ${inv.email}.`,
+          )
+        : L(
+            `Anda dijemput menjadi ibu bapa di Pesan Cikgu. Daftar di ${url} dengan e-mel ${inv.email}.`,
+            `You are invited to join Pesan Cikgu as a parent. Sign up at ${url} with ${inv.email}.`,
+          );
     try {
       await navigator.clipboard.writeText(msg);
       say(t("adminInviteCopied"));
     } catch {
-      say("Gagal menyalin");
+      say(L("Gagal menyalin", "Copy failed"));
     }
   }
 
@@ -108,7 +119,8 @@ export function ClassesPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
-            {classes.length} {t("adminColClass").toLowerCase()} · {teacherCount} {t("adminRoleTeacher").toLowerCase()} ·{" "}
+            {L(`${classes.length} kelas`, `${classes.length} ${classes.length === 1 ? "class" : "classes"}`)} ·{" "}
+            {L(`${teacherCount} cikgu`, `${teacherCount} ${teacherCount === 1 ? "teacher" : "teachers"}`)} ·{" "}
             {parentsJoined} {t("adminParentsInClass")}
             {parentCount > parentsJoined && (
               <span className="font-bold text-[#8A4B08]">
@@ -123,7 +135,7 @@ export function ClassesPage({
           onClick={() => setModalOpen(true)}
           className="flex h-12 items-center rounded-2xl bg-[#6D28D9] px-5 text-[15px] font-black text-white shadow-[0_5px_0_#4C1D95] transition active:scale-[0.98]"
         >
-          + Tambah akaun
+          {L("+ Tambah akaun", "+ Add account")}
         </button>
       </div>
 
@@ -160,11 +172,11 @@ export function ClassesPage({
                 <td className="px-4 py-3 font-bold">{c.students}</td>
                 <td className="px-4 py-3">
                   <span className="font-extrabold">
-                    {c.parents}/{c.students}
+                    {c.linkedStudents}/{c.students}
                   </span>
-                  {c.parents < c.students && (
+                  {c.linkedStudents < c.students && (
                     <span className="ml-1.5 rounded-full bg-[#FFF2D1] px-2 py-0.5 text-xs font-black text-[#8A4B08]">
-                      {c.students - c.parents} {t("adminWaiting").toLowerCase()}
+                      {c.students - c.linkedStudents} {t("adminWaiting").toLowerCase()}
                     </span>
                   )}
                 </td>
@@ -226,7 +238,7 @@ export function ClassesPage({
                 onClick={() => copyInviteLink(inv)}
                 className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#6D28D9] shadow-[0_2px_0_#E9D5FF]"
               >
-                Salin pautan jemputan
+                {L("Salin pautan jemputan", "Copy invite link")}
               </button>
             </div>
           ))
@@ -267,6 +279,7 @@ function AddAccountModal({
   onClose: () => void;
   onSave: (email: string, role: Role, classId: string | null) => Promise<void>;
 }) {
+  const L = useL();
   const { t } = useLanguage();
   const [role, setRole] = useState<Role>("teacher");
   const [email, setEmail] = useState("");
@@ -286,9 +299,9 @@ function AddAccountModal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Tambah akaun"
+        aria-label={L("Tambah akaun", "Add account")}
       >
-        <h2 className="m-0 font-heading text-[22px] font-black">Tambah akaun</h2>
+        <h2 className="m-0 font-heading text-[22px] font-black">{L("Tambah akaun", "Add account")}</h2>
 
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-black">{t("adminRole")}</span>
@@ -311,19 +324,19 @@ function AddAccountModal({
         </div>
 
         <label className="flex flex-col gap-1.5 text-[15px] font-black">
-          E-mel
+          {L("E-mel", "Email")}
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@contoh.com"
+            placeholder={L("nama@contoh.com", "name@example.com")}
             className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] px-3.5 text-base font-bold text-[#1F2937] outline-none"
           />
         </label>
 
         {role === "parent" && (
           <label className="flex flex-col gap-1.5 text-[15px] font-black">
-            Kelas (pilihan)
+            {L("Kelas (pilihan)", "Class (optional)")}
             <select
               value={classId}
               onChange={(e) => setClassId(e.target.value)}
@@ -358,13 +371,13 @@ function AddAccountModal({
             disabled={!valid}
             className="h-[50px] flex-1 rounded-2xl bg-[#6D28D9] text-[15px] font-black text-white shadow-[0_5px_0_#4C1D95] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
           >
-            {busy ? "Menyimpan…" : "Simpan"}
+            {busy ? L("Menyimpan…", "Saving…") : L("Simpan", "Save")}
           </button>
           <button
             onClick={onClose}
             className="h-[50px] flex-1 rounded-2xl border-2 border-[#ECEEF3] bg-white text-[15px] font-black text-[#374151]"
           >
-            Batal
+            {L("Batal", "Cancel")}
           </button>
         </div>
       </div>

@@ -12,6 +12,13 @@
 -- "cikgu.subjek@sekolah.test" in Authentication → Users, any password;
 -- their profiles rows are auto-created by the handle_new_user trigger).
 -- This file then wires those profiles to classes/subjects.
+--
+-- NOTE: teacher sign-up only accepts @moe-dl.edu.my emails (migration 010).
+-- Allowlist the test emails BEFORE creating the auth users:
+--   insert into public.teacher_email_allowlist (email, note) values
+--     ('cikgu.test@sekolah.test', 'dev seed'),
+--     ('cikgu.subjek@sekolah.test', 'dev seed')
+--   on conflict do nothing;
 -- ============================================================================
 
 -- 1. A class to assign (skip if it already exists from your branch copy).

@@ -34,9 +34,9 @@ async function AssignmentsData() {
     <AssignmentsManager
       // Key by assignment content so saved changes re-mount the form with
       // fresh server data instead of stale useState initial values.
-      key={`${assignments.classTeacher?.classId ?? "none"}-${
-        assignments.subjects.length
-      }`}
+      key={`${assignments.classTeacher?.classId ?? "none"}-${assignments.subjects
+        .map((s) => `${s.subjectId}:${s.classes.map((c) => c.id).join(",")}`)
+        .join("|")}`}
       year={year}
       initialClassTeacher={assignments.classTeacher}
       initialSubjects={assignments.subjects}

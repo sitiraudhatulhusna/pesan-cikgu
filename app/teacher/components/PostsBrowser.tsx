@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import type { PostCategory, TeacherPost } from "@/lib/teacher/types";
 import { PostCard } from "./PostCard";
 import { useLanguage, type TranslationKey } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
+import { targetText } from "./PostCard";
 
 // Category filters. Semua = no category filter.
 const CATEGORY_FILTERS: Array<{ code: PostCategory | "all"; labelKey: TranslationKey }> = [
@@ -38,20 +40,30 @@ const CHIP_ON = {
 
 export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
   const { t } = useLanguage();
+  const L = useL();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PostCategory | "all">("all");
   const [status, setStatus] = useState<"all" | "incomplete" | "read">("all");
+  const [target, setTarget] = useState<string>("all");
+
+  // "Guru Kelas · 1 Amanah", "Matematik · 2 Bijak", … from the posts themselves.
+  const targets = useMemo(
+    () =>
+      [...new Set(posts.map((p) => p.targetLabel).filter((l): l is string => !!l))].sort(),
+    [posts],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return posts.filter((p) => {
       if (category !== "all" && p.category !== category) return false;
+      if (target !== "all" && p.targetLabel !== target) return false;
       if (status === "incomplete" && p.read >= p.total) return false;
       if (status === "read" && p.read !== p.total) return false;
       if (q && !p.title.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [posts, query, category, status]);
+  }, [posts, query, category, status, target]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,6 +78,23 @@ export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
             className="h-12 rounded-[14px] border-2 border-[#E2E5EC] px-3.5 text-base font-bold text-[#1F2937] outline-none"
           />
         </label>
+        {targets.length > 1 && (
+          <label className="flex w-full flex-col gap-1.5 sm:w-64">
+            <span className="text-[15px] font-black">{L("Kelas / subjek", "Class / subject")}</span>
+            <select
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              className="h-12 rounded-[14px] border-2 border-[#E2E5EC] bg-white px-3.5 text-base font-bold text-[#1F2937] outline-none"
+            >
+              <option value="all">{L("Semua", "All")}</option>
+              {targets.map((l) => (
+                <option key={l} value={l}>
+                  {targetText(l, L)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <p className="text-[13px] font-bold text-[#5B6475] self-end pb-3">
           {filtered.length} / {posts.length}
         </p>
@@ -73,7 +102,7 @@ export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
 
       <div className="flex flex-col gap-2">
         <span className="text-xs font-black tracking-wide text-[#5B6475]">
-          KATEGORI
+          {L("KATEGORI", "CATEGORY")}
         </span>
         <div className="flex flex-wrap gap-2">
           {CATEGORY_FILTERS.map((f) => (
@@ -93,7 +122,7 @@ export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
 
       <div className="flex flex-col gap-2">
         <span className="text-xs font-black tracking-wide text-[#5B6475]">
-          STATUS
+          {L("STATUS", "STATUS")}
         </span>
         <div className="flex flex-wrap gap-2">
           {STATUS_FILTERS.map((f) => (

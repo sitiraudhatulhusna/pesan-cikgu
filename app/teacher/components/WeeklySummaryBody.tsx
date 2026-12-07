@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
 
 /**
  * Client body of the weekly summary card: translated row labels.
@@ -16,9 +17,15 @@ export function WeeklySummaryBody({
   remindersSent: string;
 }) {
   const { t } = useLanguage();
+  const L = useL();
+  const [answered, forms] = formsSigned.split("|");
+  const formsText =
+    forms === undefined
+      ? formsSigned
+      : L(`${answered} jawapan · ${forms} borang`, `${answered} answers · ${forms} ${forms === "1" ? "form" : "forms"}`);
 
   const rows: Array<[string, string]> = [
-    [t("tFormsSigned"), formsSigned],
+    [t("tFormsSigned"), formsText],
     [t("tBagReady"), bagReady],
     [t("tRemindersSent"), remindersSent],
   ];

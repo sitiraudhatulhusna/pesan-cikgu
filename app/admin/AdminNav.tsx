@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useL } from "@/lib/i18n/useL";
 
 const NAV_ITEMS = [
-  { href: "/admin", label: "Papan pemuka", dot: "bg-[#6D28D9]" },
-  { href: "/admin/kelas", label: "Kelas & akaun", dot: "bg-[#8B5CF6]" },
-  { href: "/admin/notis", label: "Notis sekolah", dot: "bg-[#F59E0B]" },
+  { href: "/admin", ms: "Papan pemuka", en: "Dashboard", dot: "bg-[#6D28D9]" },
+  { href: "/admin/kelas", ms: "Kelas & akaun", en: "Classes & accounts", dot: "bg-[#8B5CF6]" },
+  { href: "/admin/notis", ms: "Notis sekolah", en: "School notices", dot: "bg-[#F59E0B]" },
+  { href: "/admin/cikgu", ms: "Pengesahan cikgu", en: "Teacher approval", dot: "bg-[#10B981]" },
 ];
 
 export function AdminNav({ layout }: { layout: "side" | "top" }) {
   const pathname = usePathname();
+  const L = useL();
 
   return (
     <>
@@ -33,7 +36,7 @@ export function AdminNav({ layout }: { layout: "side" | "top" }) {
             }`}
           >
             <span className={`h-2.5 w-2.5 rounded-[4px] ${item.dot}`} />
-            {item.label}
+            {L(item.ms, item.en)}
           </Link>
         );
       })}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
 import type {
   AcademicYearInfo,
   ClassOption,
@@ -11,6 +12,7 @@ import type {
   SubjectAssignment,
   SubjectOption,
 } from "@/lib/teacher/data";
+import { friendlyError } from "@/lib/errors";
 
 const inputClass =
   "h-12 rounded-input border-2 border-line bg-white px-3.5 text-[15px] font-bold text-[#1F2937] outline-none";
@@ -35,12 +37,14 @@ export function AssignmentsManager({
 }) {
   const router = useRouter();
   const { t } = useLanguage();
+  const L = useL();
 
   const [isClassTeacher, setIsClassTeacher] = useState(
     initialClassTeacher !== null,
   );
   const [classId, setClassId] = useState(initialClassTeacher?.classId ?? "");
-  const [subjects] = useState(initialSubjects);
+  // Server data: router.refresh() re-renders the page with fresh props.
+  const subjects = initialSubjects;
   // Add-row state: subject id + multi-class selection.
   const [newSubjectId, setNewSubjectId] = useState("");
   const [newClassIds, setNewClassIds] = useState<string[]>([]);
@@ -48,10 +52,10 @@ export function AssignmentsManager({
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Every subject stays pickable so a teacher can add more classes to a
+  // subject they already teach (the upsert ignores existing rows).
   const usedSubjectIds = new Set(subjects.map((s) => s.subjectId));
-  const availableSubjects = subjectCatalog.filter(
-    (s) => !usedSubjectIds.has(s.id),
-  );
+  const availableSubjects = subjectCatalog;
 
   function flash(message: string) {
     setToast(message);
@@ -66,63 +70,35 @@ export function AssignmentsManager({
       if (message) flash(message);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(friendlyError(err));
     } finally {
       setBusy(false);
     }
   }
 
-  /** Saves the guru kelas assignment (upsert or delete on the current year). */
+  /**
+   * Saves the guru kelas assignment for the current year in ONE atomic call
+   * (set_my_homeroom RPC): releases the old class and claims the new one, or
+   * clears it when nextIsTeacher is false. If the new class is taken, nothing
+   * changes and the teacher keeps their current class.
+   */
   function saveClassTeacher(nextIsTeacher: boolean, nextClassId: string) {
     if (nextIsTeacher && !nextClassId) {
       setError(t("tAssignmentsPickClass"));
       return;
     }
     run(async () => {
+      if (!year) throw new Error(t("tAssignmentsNoYear"));
       const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user || !year) throw new Error(t("tAssignmentsNoYear"));
-
-      if (!nextIsTeacher) {
-        if (initialClassTeacher) {
-          const { error: delError } = await supabase
-            .from("teacher_class_assignments")
-            .delete()
-            .eq("teacher_id", user.id)
-            .eq("class_id", initialClassTeacher.classId)
-            .eq("academic_year_id", year.id);
-          if (delError) throw delError;
-        }
-        return t("tAssignmentsSaved");
+      const { error: rpcError } = await supabase.rpc("set_my_homeroom", {
+        p_class_id: nextIsTeacher ? nextClassId : null,
+      });
+      if (rpcError) {
+        // Roll the checkbox back to the saved state on failure.
+        setIsClassTeacher(initialClassTeacher !== null);
+        setClassId(initialClassTeacher?.classId ?? "");
+        throw new Error(friendlyError(rpcError));
       }
-
-      // Changing homeroom class A → B must delete A first: the unique index
-      // teacher_class_one_homeroom_per_year allows only one true-row per
-      // teacher per year, so the upsert alone would fail while A exists.
-      if (initialClassTeacher && initialClassTeacher.classId !== nextClassId) {
-        const { error: swapError } = await supabase
-          .from("teacher_class_assignments")
-          .delete()
-          .eq("teacher_id", user.id)
-          .eq("class_id", initialClassTeacher.classId)
-          .eq("academic_year_id", year.id);
-        if (swapError) throw swapError;
-      }
-
-      const { error: upsertError } = await supabase
-        .from("teacher_class_assignments")
-        .upsert(
-          {
-            teacher_id: user.id,
-            class_id: nextClassId,
-            academic_year_id: year.id,
-            is_class_teacher: true,
-          },
-          { onConflict: "teacher_id,class_id,academic_year_id" },
-        );
-      if (upsertError) throw upsertError;
       return t("tAssignmentsSaved");
     });
   }
@@ -155,7 +131,7 @@ export function AssignmentsManager({
         .upsert(rows, {
           onConflict: "teacher_id,subject_id,class_id,academic_year_id",
         });
-      if (insertError) throw insertError;
+      if (insertError) throw new Error(friendlyError(insertError));
 
       const subjectName =
         subjectCatalog.find((s) => s.id === newSubjectId)?.name ?? "";
@@ -181,7 +157,7 @@ export function AssignmentsManager({
         .eq("subject_id", subjectId)
         .eq("class_id", classId)
         .eq("academic_year_id", year.id);
-      if (delError) throw delError;
+      if (delError) throw new Error(friendlyError(delError));
       return t("tAssignmentsSaved");
     });
   }
@@ -263,7 +239,7 @@ export function AssignmentsManager({
                 <option value="">{t("tAssignmentsChooseClass")}</option>
                 {classDirectory.map((c) => (
                   <option key={c.id} value={c.id}>
-                    Tahun {c.level} — {c.name}
+                    {L("Tahun", "Year")} {c.level} — {c.name}
                   </option>
                 ))}
               </select>
@@ -361,6 +337,7 @@ export function AssignmentsManager({
               {availableSubjects.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
+                  {usedSubjectIds.has(s.id) ? " ✓" : ""}
                 </option>
               ))}
             </select>

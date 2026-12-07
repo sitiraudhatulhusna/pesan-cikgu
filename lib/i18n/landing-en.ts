@@ -144,7 +144,7 @@ export const en: Dict = {
   pdpaConsent:
     "I agree to my data being processed under the Personal Data Protection Act (PDPA) 2010.",
   classTeacherLabel: "I am a class teacher",
-  classTeacherHelper: "Class-teacher and subject roles are set after logging in, under Teaching Assignments.",
+  classTeacherHelper: "Teacher accounts are verified by the school admin before first login. Class-teacher and subject roles are set after logging in, under Teaching Assignments.",
   schoolCode: "School code",
   sendOtp: "Send verification code",
   otpTitle: "Check your email",
@@ -204,10 +204,10 @@ export const en: Dict = {
   loginAdminNotFound: "Admin account not found. Contact the system administrator.",
   loginNotAdmin: "This is not a school admin account.",
   loginDemo: "Demo log in",
-  schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
+  schoolVerified: "✓ SK Tengku Budriah",
   childChip: (name: string, cls: string) => `${name} · ${cls}`,
-  teacherChip: () => "Class teacher · SK Taman Ceria",
-  teacherChipPlain: () => "Teacher · SK Taman Ceria",
+  teacherChip: () => "Class teacher · SK Tengku Budriah",
+  teacherChipPlain: () => "Teacher · SK Tengku Budriah",
 
 
   // portals (placeholders)

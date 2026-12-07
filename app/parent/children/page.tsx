@@ -9,12 +9,22 @@ import {
 } from "../components/ParentPageShell";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
 
 type Child = {
   id: string;
   full_name: string;
   class_id: string | null;
+  family_code: string;
+  classes: { name: string } | { name: string }[] | null;
 };
+
+const classNameOf = (c: Child) =>
+  (Array.isArray(c.classes) ? c.classes[0]?.name : c.classes?.name) ?? "—";
+
+/** "ABCD-EFGH" for readability; the RPC ignores the dash. */
+const prettyCode = (code: string) =>
+  code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 
 function ChildrenPageInner() {
   const supabase = createClient();
@@ -33,12 +43,21 @@ function ChildrenPageInner() {
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinSuccess, setJoinSuccess] = useState<string | null>(null);
   const kodParam = searchParams?.get("kod");
+  const keluargaParam = searchParams?.get("keluarga");
+
+  // "kelas" = new child via class code; "keluarga" = link a child the other
+  // parent already registered, via the family code.
+  const [joinMode, setJoinMode] = useState<"kelas" | "keluarga">(
+    keluargaParam ? "keluarga" : "kelas",
+  );
+  const [familyCode, setFamilyCode] = useState(keluargaParam?.toUpperCase() ?? "");
+  const [copied, setCopied] = useState<string | null>(null);
 
   // Open the dialog automatically when ?kod= is present (WhatsApp link).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- auto-open dialog from URL param
-    if (kodParam) setJoinOpen(true);
-  }, [kodParam]);
+    if (kodParam || keluargaParam) setJoinOpen(true);
+  }, [kodParam, keluargaParam]);
 
   const isMalay = language === "ms";
 
@@ -68,7 +87,7 @@ function ChildrenPageInner() {
         .eq("parent_id", user.id);
 
     if (linkError) {
-      setError(linkError.message);
+      setError(friendlyError(linkError));
       setLoading(false);
       return;
     }
@@ -85,13 +104,13 @@ function ChildrenPageInner() {
 
     const { data, error: childError } = await supabase
       .from("children")
-      .select("id, full_name, class_id")
+      .select("id, full_name, class_id, family_code, classes(name)")
       .in("id", childIds);
 
     if (childError) {
-      setError(childError.message);
+      setError(friendlyError(childError));
     } else {
-      setChildren(data || []);
+      setChildren((data as unknown as Child[]) || []);
     }
 
     setLoading(false);
@@ -107,25 +126,47 @@ function ChildrenPageInner() {
     setJoinBusy(true);
     setJoinError(null);
 
-    const { data, error } = await supabase.rpc("join_class", {
-      code: joinCode.trim(),
-      child_name: childName.trim(),
-    });
+    const { error } =
+      joinMode === "keluarga"
+        ? await supabase.rpc("link_child_by_family_code", { p_code: familyCode.trim() })
+        : await supabase.rpc("join_class", {
+            code: joinCode.trim(),
+            child_name: childName.trim(),
+          });
 
     setJoinBusy(false);
     if (error) {
-      setJoinError(error.message);
+      setJoinError(friendlyError(error));
       return;
     }
     setJoinSuccess(
-      isMalay
-        ? `${childName.trim()} telah ditambah ke kelas.`
-        : `${childName.trim()} has been added to the class.`
+      joinMode === "keluarga"
+        ? isMalay
+          ? "Anak berjaya dihubungkan ke akaun anda."
+          : "Child linked to your account."
+        : isMalay
+          ? `${childName.trim()} telah ditambah ke kelas.`
+          : `${childName.trim()} has been added to the class.`
     );
     setJoinOpen(false);
     setJoinCode("");
     setChildName("");
+    setFamilyCode("");
     await loadChildren();
+  }
+
+  function copyFamilyCode(code: string) {
+    void navigator.clipboard?.writeText(prettyCode(code));
+    setCopied(code);
+    setTimeout(() => setCopied(null), 2000);
+  }
+
+  function shareFamilyCode(child: Child) {
+    const link = `${window.location.origin}/parent/children?keluarga=${child.family_code}`;
+    const msg = isMalay
+      ? `Daftar di Pesan Cikgu dan hubungkan ${child.full_name} ke akaun anda. Kod keluarga: ${prettyCode(child.family_code)}. Pautan: ${link}`
+      : `Sign up on Pesan Cikgu and link ${child.full_name} to your account. Family code: ${prettyCode(child.family_code)}. Link: ${link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
   return (
@@ -192,10 +233,45 @@ function ChildrenPageInner() {
                     {child.full_name}
                   </h3>
 
-                  <p className="text-sm text-gray-500">
-                    {isMalay ? "ID Murid" : "Student ID"}:{" "}
-                    {child.id.slice(0, 8)}
+                  <p className="text-sm font-bold text-[#6B6480]">
+                    {isMalay ? "Kelas" : "Class"}: {classNameOf(child)}
                   </p>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-2xl bg-[#F8F5FF] p-3.5">
+                <p className="m-0 text-xs font-black tracking-wide text-[#5B3A99]">
+                  {isMalay ? "KOD KELUARGA" : "FAMILY CODE"}
+                </p>
+                <p className="m-0 mt-1 text-xl font-black tracking-widest text-[#3B1A78]">
+                  {prettyCode(child.family_code)}
+                </p>
+                <p className="m-0 mt-1 text-xs font-bold text-[#6B6480]">
+                  {isMalay
+                    ? "Beri kod ini kepada pasangan / penjaga lain supaya mereka nampak anak yang sama (tanpa daftar dua kali). Jangan kongsi dengan orang lain."
+                    : "Give this to the other parent / guardian so they see the same child (no double registration). Do not share it with anyone else."}
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyFamilyCode(child.family_code)}
+                    className="h-9 rounded-xl border-2 border-[#D9CFF5] bg-white px-3 text-xs font-black text-[#6D28D9]"
+                  >
+                    {copied === child.family_code
+                      ? isMalay
+                        ? "✓ Disalin"
+                        : "✓ Copied"
+                      : isMalay
+                        ? "Salin kod"
+                        : "Copy code"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shareFamilyCode(child)}
+                    className="h-9 rounded-xl bg-[#25D366] px-3 text-xs font-black text-white"
+                  >
+                    WhatsApp
+                  </button>
                 </div>
               </div>
             </ParentCard>
@@ -217,6 +293,53 @@ function ChildrenPageInner() {
             <h2 className="m-0 text-xl font-black text-[#1F2937]">
               {isMalay ? "Tambah anak" : "Add child"}
             </h2>
+            <div className="grid grid-cols-2 gap-2" role="tablist">
+              {(["kelas", "keluarga"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={joinMode === m}
+                  onClick={() => {
+                    setJoinMode(m);
+                    setJoinError(null);
+                  }}
+                  className={`rounded-xl border-2 px-2 py-2 text-xs font-black ${
+                    joinMode === m
+                      ? "border-[#6D28D9] bg-[#F1EBFF] text-[#6D28D9]"
+                      : "border-[#ECEEF3] bg-white text-[#374151]"
+                  }`}
+                >
+                  {m === "kelas"
+                    ? isMalay
+                      ? "Anak baru (kod kelas)"
+                      : "New child (class code)"
+                    : isMalay
+                      ? "Sudah didaftar pasangan"
+                      : "Registered by partner"}
+                </button>
+              ))}
+            </div>
+
+            {joinMode === "keluarga" ? (
+              <label className="flex flex-col gap-1.5 text-sm font-black">
+                {isMalay ? "Kod keluarga" : "Family code"}
+                <input
+                  required
+                  value={familyCode}
+                  onChange={(e) => setFamilyCode(e.target.value.toUpperCase())}
+                  placeholder="cth. ABCD-EFGH"
+                  maxLength={9}
+                  className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold tracking-widest outline-none"
+                />
+                <span className="text-xs font-semibold text-[#6B6480]">
+                  {isMalay
+                    ? "Minta kod ini daripada ibu/bapa yang sudah mendaftar anak (Anak Saya → Kod keluarga)."
+                    : "Ask the parent who already registered the child (My Children → Family code)."}
+                </span>
+              </label>
+            ) : (
+            <>
             <label className="flex flex-col gap-1.5 text-sm font-black">
               {isMalay ? "Kod kelas" : "Class code"}
               <input
@@ -237,6 +360,13 @@ function ChildrenPageInner() {
                 className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
               />
             </label>
+            <p className="m-0 rounded-xl bg-[#FFF7DB] p-3 text-xs font-bold text-[#8A4B08]">
+              {isMalay
+                ? "Pasangan anda sudah daftar anak ini? Pilih \"Sudah didaftar pasangan\" supaya anak tidak didaftar dua kali."
+                : "Your partner already registered this child? Choose \"Registered by partner\" to avoid a duplicate."}
+            </p>
+            </>
+            )}
             {joinError && (
               <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-600">{joinError}</p>
             )}
@@ -264,7 +394,7 @@ function ChildrenPageInner() {
 }
 export default function ChildrenPage() {
   return (
-    <Suspense fallback={<p className="p-5 text-sm font-bold text-[#5B6475]">Sedang memuat…</p>}>
+    <Suspense fallback={<p className="p-5 text-sm font-bold text-[#5B6475]">Sedang memuat… · Loading…</p>}>
       <ChildrenPageInner />
     </Suspense>
   );
