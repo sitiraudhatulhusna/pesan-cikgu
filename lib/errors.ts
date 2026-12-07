@@ -54,13 +54,18 @@ export function friendlyError(err: unknown): string {
       "Nama kelas ini sudah wujud. Guna nama lain (contoh: 3 Amanah).",
       "This class name already exists. Use another name (e.g. 3 Amanah).",
     );
-  if (m.includes("consent_responses_one_per_child"))
+  if (m.includes("consent_responses_one_per_child") || m.includes("consent_responses_form_id_child_id_key"))
     return L("Borang ini sudah dijawab untuk anak ini.", "This form has already been answered for this child.");
   if (m.includes("duplicate key")) return L("Rekod ini sudah wujud.", "This record already exists.");
   if (m.includes("row-level security") || m.includes("permission denied"))
     return L("Anda tidak dibenarkan melakukan tindakan ini.", "You are not allowed to do this.");
   if (m.includes("invalid input syntax for type uuid"))
     return L("Data tidak sah. Muat semula halaman dan cuba lagi.", "Invalid data. Reload the page and try again.");
+  if (m.includes("parent_phone"))
+    return L(
+      "Nombor telefon tidak sah. Contoh: 012-345 6789 (atau biarkan kosong).",
+      "Invalid phone number. Example: 012-345 6789 (or leave it empty).",
+    );
   if (m.includes("violates check constraint"))
     return L("Maklumat tidak sah. Semak semula borang.", "Invalid details. Please check the form.");
   if (m.includes("rate limit") || m.includes("too many requests"))

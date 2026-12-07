@@ -189,11 +189,16 @@ export async function fetchAdminStats(): Promise<AdminStats> {
     studentsByClass.set(cls, (studentsByClass.get(cls) ?? 0) + 1);
   }
 
-  // reads per message
-  const readsByMessage = new Map<string, number>();
+  // Distinct parents who read each message (receipts are per child, so a
+  // parent with two children would otherwise count twice and pass 100%).
+  const readersByMessage = new Map<string, Set<string>>();
   for (const r of reads ?? []) {
-    readsByMessage.set(r.message_id, (readsByMessage.get(r.message_id) ?? 0) + 1);
+    const set = readersByMessage.get(r.message_id) ?? new Set<string>();
+    set.add(r.reader_id);
+    readersByMessage.set(r.message_id, set);
   }
+  const readsByMessage = new Map<string, number>();
+  for (const [id, set] of readersByMessage) readsByMessage.set(id, set.size);
 
   const classRows: AdminClassRow[] = (classes ?? []).map((c) => {
     const classMsgs = (messages ?? []).filter(
@@ -263,7 +268,10 @@ export async function fetchAdminStats(): Promise<AdminStats> {
     title: m.title,
     created_at: m.created_at,
     updated_at: (m.updated_at as string | null) ?? null,
-    readPct: parentCount > 0 ? Math.round(((readsByMessage.get(m.id) ?? 0) / parentCount) * 100) : null,
+    readPct:
+      parentCount > 0
+        ? Math.min(100, Math.round(((readsByMessage.get(m.id) ?? 0) / parentCount) * 100))
+        : null,
   }));
 
   // Distinct parents actually linked to a class via parent_children.

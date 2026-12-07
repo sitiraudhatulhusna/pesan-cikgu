@@ -59,6 +59,7 @@ export default function EditMessagePage() {
           "id, title, body, category, priority, deadline, checklist, requires_consent, class_id, sender_id, classes(name)"
         )
         .eq("id", id)
+        .is("deleted_at", null)
         .single();
 
       if (msgError || !msg) {

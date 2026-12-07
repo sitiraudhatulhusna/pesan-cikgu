@@ -41,6 +41,8 @@ export default function ConsentPage() {
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Errors from the answer dialog stay in the dialog (the list stays visible).
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Per-form, per-child answer dialog state.
@@ -159,7 +161,7 @@ export default function ConsentPage() {
 
     setBusyId(null);
     if (error) {
-      setError(friendlyError(error));
+      setSubmitError(friendlyError(error));
       return;
     }
     setResponses((prev) => [
@@ -249,7 +251,10 @@ export default function ConsentPage() {
                             </span>
                           ) : (
                             <button
-                              onClick={() => setAnswering({ form, child })}
+                              onClick={() => {
+                                setSubmitError(null);
+                                setAnswering({ form, child });
+                              }}
                               className="rounded-lg bg-[#6D28D9] px-3 py-1.5 text-xs font-black text-white hover:bg-[#5B21B6]"
                             >
                               {L("Jawab", "Answer")}
@@ -297,6 +302,8 @@ export default function ConsentPage() {
               <input
                 value={parentPhone}
                 onChange={(e) => setParentPhone(e.target.value)}
+                placeholder="012-345 6789"
+                inputMode="tel"
                 className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
               />
             </label>
@@ -310,8 +317,8 @@ export default function ConsentPage() {
               />
             </label>
 
-            {error && (
-              <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>
+            {submitError && (
+              <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-600">{submitError}</p>
             )}
 
             <div className="flex gap-2.5">
