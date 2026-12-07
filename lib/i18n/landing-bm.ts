@@ -118,8 +118,6 @@ export const bm = {
   ctaTitle: "Jom mulakan minggu ni.",
   ctaText: "Daftar percuma, cuba dengan kelas anda hari ini.",
   footerRights: "© 2026 Pesan Cikgu · Prototype hackathon",
-  footerPrivacy: "Privasi (PDPA)",
-  footerContact: "Hubungi kami",
 
   // auth modal
   authStepOf: (step: number, total: number) =>

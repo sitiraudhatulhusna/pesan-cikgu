@@ -463,14 +463,6 @@ export function Footer() {
     <footer className="border-t border-line-soft py-10">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm font-bold text-muted md:flex-row">
         <span>{t.footerRights}</span>
-        <div className="flex gap-6">
-          <a href="#privasi" className="underline hover:text-ink">
-            {t.footerPrivacy}
-          </a>
-          <a href="mailto:admin@sktamanceria.edu.my" className="underline hover:text-ink">
-            {t.footerContact}
-          </a>
-        </div>
       </div>
     </footer>
   );
