@@ -72,12 +72,13 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     },
     {
       label: t("adminParentsRegistered"),
-      big: String(stats.parentCount),
+      big: String(stats.parentsJoined),
       unit: t("adminParentsUnit"),
       note: `${stats.studentCount} murid · melalui kod kelas`,
-      sub: stats.parentCount > stats.parentsJoined
-        ? `${stats.parentCount - stats.parentsJoined} akaun belum sertai kelas`
-        : undefined,
+      sub:
+        stats.parentCount > stats.parentsJoined
+          ? `${stats.parentCount - stats.parentsJoined} ${t("adminNotJoined")}`
+          : undefined,
     },
     {
       label: t("adminForms"),
