@@ -15,13 +15,20 @@ import { Icon } from "./Icon";
 
 interface Props {
   messageId: string;
+  /** Where the edit pencil navigates. Defaults to the teacher edit page. */
+  editHref?: string;
   /** Delete impact for the confirmation modal (reads, consent responses).
    *  Fetched lazily via message_delete_impact() when not provided. */
   impact?: { reads: number; form_responses: number } | null;
   className?: string;
 }
 
-export function MessageActions({ messageId, impact, className = "" }: Props) {
+export function MessageActions({
+  messageId,
+  impact,
+  className = "",
+  editHref,
+}: Props) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,7 +99,7 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
         {/* Desktop: stacked with the read progress; phones: row, right-aligned. */}
         <div className="flex flex-row justify-end gap-1.5 sm:flex-col sm:items-end">
           <a
-            href={`/teacher/posts/${messageId}/edit`}
+            href={editHref ?? `/teacher/posts/${messageId}/edit`}
             aria-label="Edit pesanan"
             title="Edit"
             className="flex h-[44px] w-[44px] items-center justify-center rounded-2xl border-2 border-[#ECEEF3] bg-white text-[#5B6475] hover:border-[#6D28D9] hover:bg-[#F1EBFF] hover:text-[#6D28D9]"

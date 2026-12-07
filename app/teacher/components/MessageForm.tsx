@@ -27,6 +27,8 @@ export interface MessageFormValues {
   deadline: string;
   checklistText: string;
   requiresConsent: boolean;
+  /** Optional end date (school-wide notices, migration 008). */
+  endDate?: string;
 }
 
 /**
@@ -39,6 +41,8 @@ export function MessageForm({
   initial,
   classId,
   consentLocked = false,
+  showEndDate = false,
+  doneRedirect,
 }: {
   mode: "create" | "edit";
   /** Required in edit mode. */
@@ -49,6 +53,10 @@ export function MessageForm({
   classId: string | null;
   /** Edit mode: block turning off consent when responses exist. */
   consentLocked?: boolean;
+  /** Show the optional end-date input (admin school-wide notices). */
+  showEndDate?: boolean;
+  /** Where to navigate after create/edit. */
+  doneRedirect?: string;
 }) {
   const router = useRouter();
   const [category, setCategory] = useState<MessageCategory>(
@@ -60,6 +68,7 @@ export function MessageForm({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [body, setBody] = useState(initial?.body ?? "");
   const [deadline, setDeadline] = useState(initial?.deadline ?? "");
+  const [endDateState, setEndDateState] = useState(initial?.endDate ?? "");
   const [checklistText, setChecklistText] = useState(
     initial?.checklistText ?? "",
   );
@@ -161,7 +170,7 @@ export function MessageForm({
       }
 
       setBusy(false);
-      router.push("/teacher/posts");
+      router.push(doneRedirect ?? "/teacher/posts");
       return;
     }
 
@@ -176,6 +185,7 @@ export function MessageForm({
       p_deadline: deadline || null,
       p_checklist: checklist.length ? checklist : null,
       p_requires_consent: requiresConsent,
+      p_end_date: (showEndDate ? endDateState : (initial?.endDate ?? null)) || null,
     });
 
     if (rpcError) {
@@ -185,7 +195,7 @@ export function MessageForm({
     }
 
     setBusy(false);
-    router.push("/teacher/posts");
+    router.push(doneRedirect ?? "/teacher/posts");
   }
 
   return (
@@ -265,6 +275,22 @@ export function MessageForm({
           className="h-12 rounded-xl border-2 border-[#E2E5EC] px-3.5 text-base font-bold outline-none"
         />
       </label>
+
+      {showEndDate && (
+        <label className="flex flex-col gap-1.5 text-[15px] font-black">
+          Tarikh tamat
+          <span className="text-[13px] font-bold text-[#5B6475]">
+            (pilihan — untuk acara berbilang hari seperti cuti)
+          </span>
+          <input
+            type="date"
+            value={endDateState}
+            min={deadline || undefined}
+            onChange={(e) => setEndDateState(e.target.value)}
+            className="h-12 rounded-xl border-2 border-[#E2E5EC] px-3.5 text-base font-bold outline-none"
+          />
+        </label>
+      )}
 
       <label className="flex flex-col gap-1.5 text-[15px] font-black">
         Senarai semak (satu baris satu item)

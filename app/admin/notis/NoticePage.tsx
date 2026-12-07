@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useNotices } from "../NoticesContext";
+import { MessageActions } from "@/app/teacher/components/MessageActions";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { Message, MessageCategory, MessagePriority } from "@/lib/types";
 
@@ -263,11 +264,18 @@ export function NoticePage({
                 : (BADGES[n.category as MessageCategory]?.label ?? n.category)}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-sm font-extrabold">{n.title}</span>
+              <span className="truncate text-sm font-extrabold" title={n.title}>
+                {n.title}
+              </span>
               <span className="text-xs font-bold text-[#5B6475]">
                 {dateRange(n.deadline, n.end_date)} · {t("adminSentOn")} {fmtDate(n.created_at)}
               </span>
             </span>
+            <MessageActions
+              messageId={n.id}
+              editHref={`/admin/notis/${n.id}/edit`}
+              className="flex-none"
+            />
           </div>
         ))
       )}
