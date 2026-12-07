@@ -900,25 +900,17 @@ function ClassTeacherToggle({
   return (
     <label
       className={`flex cursor-pointer items-start gap-4 rounded-[20px] border-2 bg-teacher-light p-4 transition ${
-        checked ? "border-[#D7C6FB]" : "border-[#D7C6FB]"
+        checked ? "border-teacher" : "border-[#D7C6FB]"
       }`}
     >
-      {/* Large custom checkbox on the left; the real input is visually
-          hidden but remains focusable for keyboard + screen readers. */}
+      {/* Native checkbox like the PDPA consent one below — reliable tick,
+          keyboard-accessible, no focus-jump. Purple accent. */}
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="peer sr-only"
+        className="mt-1 h-5 w-5 shrink-0 accent-[#6D28D9]"
       />
-      <span
-        aria-hidden
-        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border-2 border-[#D7C6FB] bg-white text-lg font-black text-white transition peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-[#9DBBFF] peer-focus-visible:outline-offset-2 ${
-          checked ? "bg-teacher border-teacher" : ""
-        }`}
-      >
-        {checked ? "✓" : ""}
-      </span>
       <span className="flex flex-col gap-1">
         <span className="text-sm font-extrabold text-teacher-text">{label}</span>
         <span className="text-xs font-semibold text-teacher-text/80">{helper}</span>
