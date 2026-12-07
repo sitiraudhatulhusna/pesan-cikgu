@@ -28,11 +28,9 @@ create policy "teacher_email_allowlist admin all" on public.teacher_email_allowl
 -- default (no select/insert/delete policy = no access).
 
 -- ---------------------------------------------------------------------------
--- 2. Seed the developer's special email (lowercase; idempotent)
+-- 2. Allowlist entries are added manually (by an admin, in the SQL editor):
+-- insert into public.teacher_email_allowlist (email, note) values (lower('someone@example.com'), 'note');
 -- ---------------------------------------------------------------------------
-insert into public.teacher_email_allowlist (email, note)
-values (lower('EMAIL_KHAS_KAU@gmail.com'), 'Akaun khas pembangun')
-on conflict (email) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- 3. is_teacher_email_allowed(): @moe-dl.edu.my OR allowlisted.
