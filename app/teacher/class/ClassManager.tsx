@@ -154,7 +154,7 @@ export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) 
         >
           <form
             onSubmit={createClass}
-            className="flex w-full max-w-[420px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-2xl"
+            className="flex max-h-[90dvh] w-full overflow-y-auto max-w-[420px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"

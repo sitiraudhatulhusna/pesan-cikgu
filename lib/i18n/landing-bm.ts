@@ -117,7 +117,7 @@ export const bm = {
   // CTA + footer
   ctaTitle: "Jom mulakan minggu ni.",
   ctaText: "Daftar percuma, cuba dengan kelas anda hari ini.",
-  footerRights: "© 2026 Pesan Cikgu · Prototype hackathon",
+  footerRights: "© 2026 Pesan Cikgu · SK Tengku Budriah",
 
   // auth modal
   authStepOf: (step: number, total: number) =>

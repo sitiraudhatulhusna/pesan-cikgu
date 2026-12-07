@@ -277,7 +277,7 @@ export default function ConsentPage() {
           onClick={() => setAnswering(null)}
         >
           <div
-            className="flex w-full max-w-[440px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-2xl"
+            className="flex max-h-[90dvh] w-full overflow-y-auto max-w-[440px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"

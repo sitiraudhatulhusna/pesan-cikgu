@@ -295,7 +295,7 @@ function AddAccountModal({
       onClick={onClose}
     >
       <div
-        className="flex w-full max-w-[440px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-[0_20px_50px_rgba(17,24,39,0.3)]"
+        className="flex max-h-[90dvh] w-full overflow-y-auto max-w-[440px] flex-col gap-4 rounded-3xl bg-white p-6 shadow-[0_20px_50px_rgba(17,24,39,0.3)]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

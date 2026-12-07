@@ -16,15 +16,19 @@ function SidebarClassSkeleton() {
 export function Sidebar() {
   return (
     <SidebarShell>
-      <Suspense fallback={<SidebarClassSkeleton />}>
-        <SidebarClassCard />
-      </Suspense>
+      {/* Class card: desktop only — the dashboard shows the same info on phones. */}
+      <div className="hidden lg:block">
+        <Suspense fallback={<SidebarClassSkeleton />}>
+          <SidebarClassCard />
+        </Suspense>
+      </div>
 
-      <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
+      {/* Phones: name + log out on one row. Desktop: stacked at the bottom. */}
+      <div className="mt-1 flex flex-row items-center justify-between gap-2 px-2 lg:mt-auto lg:flex-col lg:items-stretch">
         <Suspense fallback={<span className="text-xs font-black text-[#5B6475]">…</span>}>
           <SidebarUserName />
         </Suspense>
-        <LogoutButton className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]" />
+        <LogoutButton className="flex h-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8] lg:h-10" />
       </div>
     </SidebarShell>
   );

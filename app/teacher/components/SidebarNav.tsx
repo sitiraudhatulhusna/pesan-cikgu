@@ -31,7 +31,7 @@ export function SidebarNav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className="flex h-12 shrink-0 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-black whitespace-nowrap no-underline"
+            className="flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-black whitespace-nowrap no-underline lg:h-12 lg:gap-3 lg:rounded-2xl lg:px-3.5 lg:text-[15px]"
             style={
               active
                 ? { background: "#F1EBFF", color: "#6D28D9" }

@@ -117,7 +117,7 @@ export const en: Dict = {
   // CTA + footer
   ctaTitle: "Let's start this week.",
   ctaText: "Sign up free and try it with your class today.",
-  footerRights: "© 2026 Pesan Cikgu · Hackathon prototype",
+  footerRights: "© 2026 Pesan Cikgu · SK Tengku Budriah",
 
   // auth modal
   authStepOf: (step: number, total: number) =>

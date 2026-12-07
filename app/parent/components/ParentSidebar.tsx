@@ -82,12 +82,13 @@ export function ParentSidebar() {
     }, [supabase]);
 
     return (
-        <aside className="flex w-full flex-col gap-1.5 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-5 md:border-r-2 md:border-b-0 lg:w-[260px] lg:min-w-[220px] lg:max-w-[260px]">
+        <aside className="flex w-full flex-col gap-1.5 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-3 lg:w-[260px] lg:min-w-[220px] lg:max-w-[260px] lg:border-r-2 lg:border-b-0 lg:py-5">
 
-            {/* Logo */}
+            {/* Logo — on phones BM/EN sits on the same row */}
+            <div className="flex items-center justify-between gap-2 lg:mb-4 lg:block">
             <Link
                 href="/parent"
-                className="mb-4 flex items-center gap-2.5 px-2 text-[#1F2937] no-underline"
+                className="flex items-center gap-2.5 px-2 text-[#1F2937] no-underline"
             >
                 <BrandMark size={40} />
 
@@ -100,8 +101,12 @@ export function ParentSidebar() {
                     </span>
                 </span>
             </Link>
+            <div className="shrink-0 lg:hidden">
+                <LanguageSwitcher />
+            </div>
+            </div>
 
-            <div className="flex justify-end px-2 py-2">
+            <div className="hidden justify-end px-2 py-2 lg:flex">
                 <LanguageSwitcher />
             </div>
 
@@ -115,7 +120,7 @@ export function ParentSidebar() {
                             key={item.href}
                             href={item.href}
                             aria-current={active ? "page" : undefined}
-                            className="flex h-12 shrink-0 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-black whitespace-nowrap no-underline"
+                            className="flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-black whitespace-nowrap no-underline lg:h-12 lg:gap-3 lg:rounded-2xl lg:px-3.5 lg:text-[15px]"
                             style={
                                 active
                                     ? { background: "#F1EBFF", color: "#6D28D9" }
@@ -129,8 +134,9 @@ export function ParentSidebar() {
                 })}
             </nav>
 
-            {/* Real children of this parent */}
-            <div className="mt-4 flex flex-col gap-2 rounded-[18px] bg-[#F1EBFF] p-3.5 lg:mx-2">
+            {/* Real children of this parent — desktop only; phones get the
+                coloured child chips on each page instead. */}
+            <div className="mt-4 hidden flex-col gap-2 rounded-[18px] bg-[#F1EBFF] p-3.5 lg:mx-2 lg:flex">
                 <span className="text-xs font-black tracking-wide text-[#5B3A99]">
                     {t("childSection")}
                 </span>
@@ -163,14 +169,14 @@ export function ParentSidebar() {
             </div>
 
             {/* Parent information + logout */}
-            <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
-                <span className="text-xs font-black text-[#5B6475]">
+            <div className="mt-1 flex flex-row items-center justify-between gap-2 px-2 lg:mt-auto lg:flex-col lg:items-stretch">
+                <span className="min-w-0 truncate text-xs font-black text-[#5B6475] lg:whitespace-normal">
                     {parentName
                         ? `${parentName} · ${L("Portal Ibu Bapa", "Parent Portal")}`
                         : L("Portal Ibu Bapa", "Parent Portal")}
                 </span>
                 <LogoutButton
-                    className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]"
+                    className="flex h-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8] lg:h-10"
                     label={t("logout")}
                 />
             </div>
