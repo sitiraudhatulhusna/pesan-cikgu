@@ -17,6 +17,8 @@ export interface TeacherProfile {
   className: string;
   totalStudents: number;
   registeredParents: number;
+  /** Distinct subjects taught this academic year. */
+  subjectCount?: number;
 }
 
 export interface TeacherPost {
@@ -39,6 +41,8 @@ export interface TeacherPost {
   /** Present when the post carries a consent form. */
   consentSummary?: ConsentSummary;
   priority: MessagePriority;
+  /** Who the post went to: "Guru Kelas · 1 Amanah" or "Matematik · 2 Bijak". */
+  targetLabel?: string;
 }
 
 export interface ParentReadStatus {

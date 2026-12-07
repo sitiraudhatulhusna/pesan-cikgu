@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { malaysiaDate } from "@/lib/date";
@@ -16,24 +16,33 @@ interface DashMessage {
   category: string;
 }
 
-interface DashStats {
-  children: number;
-  unread: number;
-  pendingForms: number;
-  latest: DashMessage[];
-  upcoming: DashMessage[];
-  bagTotal: number;
-  bagPacked: number;
+interface DashKid {
+  id: string;
+  full_name: string;
+  class_id: string | null;
+  className: string;
+}
+
+interface DashRaw {
+  kids: DashKid[];
+  messages: DashMessage[];
+  readPairs: Set<string>;
+  forms: { id: string; class_id: string | null; message_id: string | null }[];
+  answered: Set<string>;
+  bag: { child_id: string; is_packed: boolean; source_message_id: string | null }[];
 }
 
 /**
  * Parent dashboard with real figures: registered children, unread messages
  * (per child, same rule as /parent/messages), unanswered consent forms,
  * latest messages, upcoming deadlines and tomorrow's bag progress.
+ * With 2+ children a chip row filters everything to one child.
  */
 export default function ParentDashboardPage() {
-  const { t } = useLanguage();
-  const [stats, setStats] = useState<DashStats | null>(null);
+  const { t, language } = useLanguage();
+  const isMalay = language === "ms";
+  const [raw, setRaw] = useState<DashRaw | null>(null);
+  const [selected, setSelected] = useState<string>("all");
 
   useEffect(() => {
     let cancelled = false;
@@ -51,13 +60,25 @@ export default function ParentDashboardPage() {
         .eq("parent_id", user.id);
       const childIds = (links ?? []).map((l) => l.child_id as string);
 
-      let kids: { id: string; class_id: string | null }[] = [];
+      let kids: DashKid[] = [];
       if (childIds.length) {
         const { data } = await supabase
           .from("children")
-          .select("id, class_id")
-          .in("id", childIds);
-        kids = (data ?? []) as { id: string; class_id: string | null }[];
+          .select("id, full_name, class_id, classes(name)")
+          .in("id", childIds)
+          .order("full_name");
+        kids = ((data ?? []) as unknown as {
+          id: string;
+          full_name: string;
+          class_id: string | null;
+          classes: { name: string } | { name: string }[] | null;
+        }[]).map((k) => ({
+          id: k.id,
+          full_name: k.full_name,
+          class_id: k.class_id,
+          className:
+            (Array.isArray(k.classes) ? k.classes[0]?.name : k.classes?.name) ?? "—",
+        }));
       }
       const classIds = [
         ...new Set(kids.map((k) => k.class_id).filter((id): id is string => !!id)),
@@ -74,64 +95,40 @@ export default function ParentDashboardPage() {
         )
         .order("created_at", { ascending: false })
         .limit(50);
-      const messages = (msgs ?? []) as DashMessage[];
 
       const { data: reads } = await supabase
         .from("message_reads")
         .select("message_id, child_id")
         .eq("reader_id", user.id);
-      const readPairs = new Set((reads ?? []).map((r) => `${r.message_id}:${r.child_id}`));
-
-      const kidsFor = (m: DashMessage) =>
-        m.audience === "sekolah" ? kids : kids.filter((k) => k.class_id === m.class_id);
-      const unread = messages.filter((m) => {
-        const forKids = kidsFor(m);
-        return forKids.length > 0 && forKids.some((k) => !readPairs.has(`${m.id}:${k.id}`));
-      }).length;
 
       const { data: forms } = await supabase
         .from("consent_forms")
         .select("id, class_id, message_id");
-      const liveMsgIds = new Set(messages.map((m) => m.id));
+
       const { data: responses } = await supabase
         .from("consent_responses")
         .select("form_id, child_id")
-        .eq("parent_id", user.id);
-      const answered = new Set((responses ?? []).map((r) => `${r.form_id}:${r.child_id}`));
-      const pendingForms = (forms ?? []).filter((f) => {
-        if (f.message_id && !liveMsgIds.has(f.message_id)) return false;
-        const forKids = kids.filter((k) => !f.class_id || k.class_id === f.class_id);
-        return forKids.some((k) => !answered.has(`${f.id}:${k.id}`));
-      }).length;
+        // Per child: either parent's answer counts.
+        .in("child_id", childIds.length ? childIds : ["00000000-0000-0000-0000-000000000000"]);
 
-      const today = malaysiaDate(0);
-      const upcoming = messages
-        .filter((m) => m.deadline && m.deadline >= today)
-        .sort((a, b) => (a.deadline ?? "").localeCompare(b.deadline ?? ""))
-        .slice(0, 3);
-
-      let bag: { is_packed: boolean; source_message_id: string | null }[] = [];
+      let bag: DashRaw["bag"] = [];
       if (childIds.length) {
         const { data } = await supabase
           .from("bag_items")
-          .select("is_packed, source_message_id")
+          .select("child_id, is_packed, source_message_id")
           .in("child_id", childIds)
           .eq("for_date", malaysiaDate(1));
-        bag = (data ?? []) as { is_packed: boolean; source_message_id: string | null }[];
+        bag = (data ?? []) as DashRaw["bag"];
       }
-      const liveBag = bag.filter(
-        (b) => !b.source_message_id || liveMsgIds.has(b.source_message_id),
-      );
 
       if (cancelled) return;
-      setStats({
-        children: childIds.length,
-        unread,
-        pendingForms,
-        latest: messages.slice(0, 3),
-        upcoming,
-        bagTotal: liveBag.length,
-        bagPacked: liveBag.filter((b) => b.is_packed).length,
+      setRaw({
+        kids,
+        messages: (msgs ?? []) as DashMessage[],
+        readPairs: new Set((reads ?? []).map((r) => `${r.message_id}:${r.child_id}`)),
+        forms: (forms ?? []) as DashRaw["forms"],
+        answered: new Set((responses ?? []).map((r) => `${r.form_id}:${r.child_id}`)),
+        bag,
       });
     }
 
@@ -140,6 +137,59 @@ export default function ParentDashboardPage() {
       cancelled = true;
     };
   }, []);
+
+  // Everything below is filtered to the selected child ("all" = every child).
+  const stats = useMemo(() => {
+    if (!raw) return null;
+    const kids =
+      selected === "all" ? raw.kids : raw.kids.filter((k) => k.id === selected);
+    const kidIds = new Set(kids.map((k) => k.id));
+    const classIds = new Set(kids.map((k) => k.class_id));
+
+    const kidsFor = (m: DashMessage) =>
+      m.audience === "sekolah" ? kids : kids.filter((k) => k.class_id === m.class_id);
+
+    // Messages relevant to the selection (school notices + their classes).
+    const messages = raw.messages.filter(
+      (m) => m.audience === "sekolah" || classIds.has(m.class_id),
+    );
+    const liveMsgIds = new Set(raw.messages.map((m) => m.id));
+
+    const unread = messages.filter((m) => {
+      const forKids = kidsFor(m);
+      return forKids.length > 0 && forKids.some((k) => !raw.readPairs.has(`${m.id}:${k.id}`));
+    }).length;
+
+    const pendingForms = raw.forms.filter((f) => {
+      if (f.message_id && !liveMsgIds.has(f.message_id)) return false;
+      const forKids = kids.filter((k) => !f.class_id || k.class_id === f.class_id);
+      return forKids.some((k) => !raw.answered.has(`${f.id}:${k.id}`));
+    }).length;
+
+    const today = malaysiaDate(0);
+    const upcoming = messages
+      .filter((m) => m.deadline && m.deadline >= today)
+      .sort((a, b) => (a.deadline ?? "").localeCompare(b.deadline ?? ""))
+      .slice(0, 3);
+
+    const bag = raw.bag.filter(
+      (b) =>
+        kidIds.has(b.child_id) &&
+        (!b.source_message_id || liveMsgIds.has(b.source_message_id)),
+    );
+
+    return {
+      children: kids.length,
+      unread,
+      pendingForms,
+      latest: messages.slice(0, 3),
+      upcoming,
+      bagTotal: bag.length,
+      bagPacked: bag.filter((b) => b.is_packed).length,
+    };
+  }, [raw, selected]);
+
+  const selectedKid = raw?.kids.find((k) => k.id === selected) ?? null;
 
   const num = (n: number | undefined) => (stats ? String(n ?? 0) : "…");
 
@@ -161,6 +211,42 @@ export default function ParentDashboardPage() {
             {t("dashboardDescription")}
           </p>
         </div>
+
+        {/* Child picker (2+ children) */}
+        {raw && raw.kids.length > 1 && (
+          <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label={isMalay ? "Pilih anak" : "Choose child"}>
+            {[{ id: "all", full_name: isMalay ? "Semua anak" : "All children" }, ...raw.kids].map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                role="tab"
+                aria-selected={selected === k.id}
+                onClick={() => setSelected(k.id)}
+                className={`h-10 rounded-full border-2 px-4 text-sm font-black ${
+                  selected === k.id
+                    ? "border-[#6D28D9] bg-[#6D28D9] text-white"
+                    : "border-[#ECEEF3] bg-white text-[#1F2937]"
+                }`}
+              >
+                {k.full_name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {selectedKid && (
+          <div className="mb-5 flex items-center gap-4 rounded-2xl border border-[#E9E5F2] bg-[#FBF9FF] p-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F1EBFF] text-2xl font-black text-[#6D28D9]">
+              {selectedKid.full_name.charAt(0)}
+            </div>
+            <div>
+              <p className="m-0 text-lg font-extrabold text-[#3B1A78]">{selectedKid.full_name}</p>
+              <p className="m-0 text-sm font-bold text-[#6B6480]">
+                {isMalay ? "Kelas" : "Class"}: {selectedKid.className}
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

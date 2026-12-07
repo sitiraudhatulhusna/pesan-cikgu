@@ -112,7 +112,8 @@ export default function ConsentPage() {
       const { data: respRows, error: respError } = await supabase
         .from("consent_responses")
         .select("id, form_id, child_id, response")
-        .eq("parent_id", user.id);
+        // Per child, not per parent: the other parent may have answered.
+        .in("child_id", kids.length ? kids.map((k) => k.id) : ["00000000-0000-0000-0000-000000000000"]);
 
       if (respError) setError(friendlyError(respError));
       setResponses(respRows ?? []);

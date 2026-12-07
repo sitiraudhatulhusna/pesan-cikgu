@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Role } from "@/services/auth";
 import { AuthModal, type AuthMode } from "@/components/auth/AuthModal";
+import { createClient } from "@/lib/supabase/client";
+import { useLang } from "@/lib/i18n/LanguageProvider";
 import {
   CtaBand,
   Features,
@@ -62,12 +64,62 @@ export function useAuthModalFromUrl(): {
   };
 }
 
+/**
+ * Banner shown when the portal gate sends an unapproved teacher back here
+ * (/?pengesahan=menunggu|ditolak). Also signs that session out so the
+ * header does not keep offering the portal.
+ */
+function ApprovalBanner() {
+  const searchParams = useSearchParams();
+  const { lang } = useLang();
+  const state = searchParams?.get("pengesahan");
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    if (state !== "menunggu" && state !== "ditolak") return;
+    void createClient().auth.signOut();
+  }, [state]);
+
+  if (hidden || (state !== "menunggu" && state !== "ditolak")) return null;
+  const rejected = state === "ditolak";
+  const text = rejected
+    ? lang === "ms"
+      ? "Akaun cikgu anda tidak diluluskan oleh admin sekolah. Sila hubungi pentadbir sekolah."
+      : "Your teacher account was not approved by the school admin. Please contact your school."
+    : lang === "ms"
+      ? "Akaun cikgu anda masih dalam proses pengesahan oleh admin sekolah. Anda boleh log masuk selepas akaun diluluskan."
+      : "Your teacher account is still being verified by the school admin. You can log in once it is approved.";
+
+  return (
+    <div
+      role="alert"
+      className={`flex items-start justify-between gap-3 px-5 py-3 text-sm font-bold ${
+        rejected ? "bg-[#FFF5F4] text-[#B42318]" : "bg-[#FFF7DB] text-[#8A4B08]"
+      }`}
+    >
+      <span>
+        {rejected ? "✕ " : "⏳ "}
+        {text}
+      </span>
+      <button
+        type="button"
+        onClick={() => setHidden(true)}
+        aria-label={lang === "ms" ? "Tutup" : "Close"}
+        className="font-black"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
 export function LandingPage() {
   const modal = useAuthModalFromUrl();
   const onAuth = modal.setAuth;
 
   return (
     <>
+      <ApprovalBanner />
       <Header onAuth={onAuth} />
       <main>
         <Hero onAuth={onAuth} />

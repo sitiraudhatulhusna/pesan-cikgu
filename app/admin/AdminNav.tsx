@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Papan pemuka", dot: "bg-[#6D28D9]" },
   { href: "/admin/kelas", label: "Kelas & akaun", dot: "bg-[#8B5CF6]" },
   { href: "/admin/notis", label: "Notis sekolah", dot: "bg-[#F59E0B]" },
+  { href: "/admin/cikgu", label: "Pengesahan cikgu", dot: "bg-[#10B981]" },
 ];
 
 export function AdminNav({ layout }: { layout: "side" | "top" }) {

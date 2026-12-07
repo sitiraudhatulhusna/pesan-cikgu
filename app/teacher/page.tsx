@@ -3,6 +3,7 @@ import { HeroBanner } from "./components/HeroBanner";
 import { NeedsAction } from "./components/NeedsAction";
 import { PostCard } from "./components/PostCard";
 import { WeeklySummaryCard } from "./components/WeeklySummaryCard";
+import { TeachingOverview } from "./components/TeachingOverview";
 import { DashboardHeading, MyPostsHeading } from "./components/DashboardHeading";
 import { getMyPosts, getNeedsAction } from "@/lib/teacher/data";
 
@@ -29,6 +30,8 @@ async function DashboardData() {
       </div>
 
       <HeroBanner />
+
+      <TeachingOverview />
 
       <div className="flex flex-wrap items-start gap-4.5">
         <section className="flex min-w-0 flex-[2_1_480px] flex-col gap-3">

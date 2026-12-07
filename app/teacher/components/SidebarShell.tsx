@@ -51,22 +51,32 @@ export function ClassCardBody({
     className: string;
     totalStudents: number;
     registeredParents: number;
+    subjectCount?: number;
   };
 }) {
+  const subjects = teacher.subjectCount ?? 0;
+  const isHomeroom = teacher.className !== "—";
   const { t } = useLanguage();
 
   return (
     <div className="mt-4 flex flex-col gap-1 rounded-[18px] bg-[#F1EBFF] p-3.5 lg:mx-2">
       <span className="text-xs font-black tracking-wide text-[#5B3A99]">
-        {t("tClassCard")}
+        {isHomeroom ? t("tClassCard") : "GURU SUBJEK"}
       </span>
       <span className="tp-heading text-2xl font-extrabold leading-tight text-[#3B1A78]">
-        {teacher.className}
+        {isHomeroom ? teacher.className : `${subjects} subjek`}
       </span>
-      <span className="text-[13px] font-extrabold text-[#5B3A99]">
-        {teacher.totalStudents} {t("tStudents")} · {teacher.registeredParents}{" "}
-        {t("tRegisteredParents")}
-      </span>
+      {isHomeroom && (
+        <span className="text-[13px] font-extrabold text-[#5B3A99]">
+          {teacher.totalStudents} {t("tStudents")} · {teacher.registeredParents}{" "}
+          {t("tRegisteredParents")}
+        </span>
+      )}
+      {isHomeroom && subjects > 0 && (
+        <span className="text-[13px] font-extrabold text-[#5B3A99]">
+          + {subjects} subjek diajar
+        </span>
+      )}
     </div>
   );
 }

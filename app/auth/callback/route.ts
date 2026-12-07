@@ -25,10 +25,14 @@ export async function GET(request: NextRequest) {
       if (user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("role")
+          .select("role, status")
           .eq("id", user.id)
           .single();
         if (profile?.role) role = profile.role;
+        if (profile?.role === "teacher" && profile.status !== "approved") {
+          const state = profile.status === "rejected" ? "ditolak" : "menunggu";
+          return NextResponse.redirect(`${origin}/?pengesahan=${state}`);
+        }
       }
       const portal =
         role === "teacher" ? "/teacher" : role === "admin" ? "/admin" : "/parent";

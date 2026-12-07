@@ -28,13 +28,22 @@ export async function requireRole(role: PortalRole): Promise<PortalProfile> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, full_name, role")
+    .select("id, full_name, role, status")
     .eq("id", user.id)
     .single();
 
   if (!profile) redirect("/");
 
+  // Teacher accounts need admin approval before any portal opens.
+  if (profile.role === "teacher" && profile.status !== "approved") {
+    redirect(`/?pengesahan=${profile.status === "rejected" ? "ditolak" : "menunggu"}`);
+  }
+
   if (profile.role !== role) redirect(portalPathFor(profile.role as PortalRole));
 
-  return profile as PortalProfile;
+  return {
+    id: profile.id,
+    full_name: profile.full_name,
+    role: profile.role as PortalRole,
+  };
 }

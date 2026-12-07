@@ -60,7 +60,29 @@ async function loadTeacher(): Promise<TeacherProfile> {
     className: cls?.[0]?.name ?? "—",
     totalStudents: kidIds.length,
     registeredParents: linkedChildren.size,
+    subjectCount: await countMySubjects(supabase, user?.id ?? null),
   };
+}
+
+/** Distinct subjects this teacher teaches in the current academic year. */
+async function countMySubjects(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string | null,
+): Promise<number> {
+  if (!userId) return 0;
+  const { data: year } = await supabase
+    .from("academic_years")
+    .select("id")
+    .eq("is_current", true)
+    .limit(1);
+  const yearId = year?.[0]?.id;
+  if (!yearId) return 0;
+  const { data } = await supabase
+    .from("teacher_subject_assignments")
+    .select("subject_id")
+    .eq("teacher_id", userId)
+    .eq("academic_year_id", yearId);
+  return new Set((data ?? []).map((r) => r.subject_id as string)).size;
 }
 
 async function loadMyPosts(): Promise<TeacherPost[]> {
@@ -72,7 +94,9 @@ async function loadMyPosts(): Promise<TeacherPost[]> {
 
   const { data: msgs } = await supabase
     .from("messages")
-    .select("id, category, title, deadline, created_at, priority, class_id")
+    .select(
+      "id, category, title, deadline, created_at, priority, class_id, subject_id, subjects(name), classes(name)",
+    )
     .eq("sender_id", user?.id ?? "")
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
@@ -205,8 +229,20 @@ async function loadMyPosts(): Promise<TeacherPost[]> {
       priority:
         m.priority === "urgent" ? "urgent" : m.priority === "high" ? "high" : "normal",
       consentSummary,
+      targetLabel: targetLabelOf(m.subjects, m.classes),
     };
   });
+}
+
+/** "Matematik · 2 Bijak" for subject posts, "Guru Kelas · 1 Amanah" otherwise. */
+function targetLabelOf(subjects: unknown, classes: unknown): string {
+  const one = (v: unknown): { name?: string } | null =>
+    Array.isArray(v) ? (v[0] ?? null) : ((v as { name?: string } | null) ?? null);
+  const subjectName = one(subjects)?.name;
+  const className = one(classes)?.name ?? "";
+  return subjectName
+    ? `${subjectName} · ${className}`
+    : `Guru Kelas · ${className}`;
 }
 
 /**
@@ -605,4 +641,85 @@ export async function getSubjectCatalog(): Promise<SubjectOption[]> {
     .select("id, name")
     .order("name");
   return (data ?? []) as SubjectOption[];
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard overview: homeroom class + subject × class grid with counts.
+// ---------------------------------------------------------------------------
+
+export interface OverviewClass {
+  id: string;
+  name: string;
+  students: number;
+  /** Children with at least one registered parent. */
+  linked: number;
+  joinCode: string | null;
+}
+
+export interface TeachingOverview {
+  year: AcademicYearInfo | null;
+  homeroom: OverviewClass | null;
+  subjects: { subjectId: string; subjectName: string; classes: OverviewClass[] }[];
+}
+
+export async function getTeachingOverview(): Promise<TeachingOverview> {
+  const assignments = await getTeachingAssignments();
+  const classIds = [
+    ...new Set(
+      [
+        assignments.classTeacher?.classId,
+        ...assignments.subjects.flatMap((s) => s.classes.map((c) => c.id)),
+      ].filter((id): id is string => !!id),
+    ),
+  ];
+
+  const supabase = await createClient();
+  const students = new Map<string, number>();
+  const linked = new Map<string, number>();
+  const codes = new Map<string, string | null>();
+
+  if (classIds.length) {
+    const [{ data: kids }, { data: cls }] = await Promise.all([
+      supabase.from("children").select("id, class_id").in("class_id", classIds),
+      supabase.from("classes").select("id, join_code").in("id", classIds),
+    ]);
+    for (const c of cls ?? []) codes.set(c.id as string, (c.join_code as string) ?? null);
+
+    const kidIds = (kids ?? []).map((k) => k.id as string);
+    const linkedKids = new Set<string>();
+    if (kidIds.length) {
+      const { data: links } = await supabase
+        .from("parent_children")
+        .select("child_id")
+        .in("child_id", kidIds);
+      for (const l of links ?? []) linkedKids.add(l.child_id as string);
+    }
+    for (const k of kids ?? []) {
+      const classId = k.class_id as string;
+      students.set(classId, (students.get(classId) ?? 0) + 1);
+      if (linkedKids.has(k.id as string)) {
+        linked.set(classId, (linked.get(classId) ?? 0) + 1);
+      }
+    }
+  }
+
+  const toOverview = (id: string, name: string): OverviewClass => ({
+    id,
+    name,
+    students: students.get(id) ?? 0,
+    linked: linked.get(id) ?? 0,
+    joinCode: codes.get(id) ?? null,
+  });
+
+  return {
+    year: assignments.year,
+    homeroom: assignments.classTeacher
+      ? toOverview(assignments.classTeacher.classId, assignments.classTeacher.className)
+      : null,
+    subjects: assignments.subjects.map((s) => ({
+      subjectId: s.subjectId,
+      subjectName: s.subjectName,
+      classes: s.classes.map((c) => toOverview(c.id, c.name)),
+    })),
+  };
 }

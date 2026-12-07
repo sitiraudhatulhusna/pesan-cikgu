@@ -144,7 +144,7 @@ export const bm = {
   pdpaConsent:
     "Saya bersetuju data saya diproses mengikut Akta Perlindungan Data Peribadi (PDPA) 2010.",
   classTeacherLabel: "Saya guru kelas",
-  classTeacherHelper: "Peranan guru kelas dan subjek boleh ditetapkan selepas log masuk, di Tugasan Mengajar.",
+  classTeacherHelper: "Akaun cikgu akan disahkan oleh admin sekolah sebelum boleh log masuk. Peranan guru kelas dan subjek ditetapkan selepas log masuk, di Tugasan Mengajar.",
   schoolCode: "Kod sekolah",
   sendOtp: "Hantar kod pengesahan",
   otpTitle: "Semak e-mel anda",

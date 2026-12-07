@@ -91,6 +91,11 @@ export function PostCard({
         <span className="truncate text-base font-black text-[#1F2937]" title={post.title}>
           {post.title}
         </span>
+        {post.targetLabel && (
+          <span className="truncate text-xs font-black text-[#6D28D9]">
+            {post.targetLabel}
+          </span>
+        )}
         <span className="truncate text-[13px] font-bold text-[#5B6475]">
           {post.dueLabel}
         </span>

@@ -41,7 +41,12 @@ semua data dilindungi oleh RLS dalam Supabase.
 ## Akaun & peranan
 
 - **Daftar** guna e-mel + kata laluan; Supabase hantar kod 6 digit untuk sahkan e-mel.
-- **Cikgu** mesti guna e-mel `@moe-dl.edu.my` (atau e-mel dalam `teacher_email_allowlist`).
+- **Cikgu** mesti guna e-mel `@moe-dl.edu.my` (atau e-mel dalam `teacher_email_allowlist`),
+  dan **admin sekolah perlu meluluskan** akaun di `/admin/cikgu` sebelum cikgu boleh log masuk.
+  Selagi belum lulus, modal log masuk tunjuk "Akaun dalam proses pengesahan".
+- **Ibu bapa** dengan 2+ anak guna satu akaun; dashboard ada chip untuk pilih anak.
+  Ibu dan bapa yang sama-sama daftar: orang kedua guna **Kod Keluarga** anak
+  (Anak Saya → Kod keluarga) supaya tiada rekod murid berganda.
 - **Admin** ditetapkan secara manual dalam SQL:
   ```sql
   update public.profiles set role = 'admin'
@@ -65,7 +70,7 @@ semua data dilindungi oleh RLS dalam Supabase.
 ## Pangkalan data
 
 Migration dalam `supabase/migrations/` — jalankan **mengikut nombor** dalam
-Supabase SQL Editor (semua idempotent). Projek live sudah ada 001–012.
+Supabase SQL Editor (semua idempotent). Projek live sudah ada 001–015.
 
 | Fail | Isi |
 |---|---|
@@ -75,6 +80,9 @@ Supabase SQL Editor (semua idempotent). Projek live sudah ada 001–012.
 | 010 | Had e-mel cikgu (@moe-dl.edu.my) |
 | 011 | Tahun persekolahan, subjek, tugasan guru kelas & guru subjek |
 | 012 | Pembetulan keselamatan & pepijat (lihat komen dalam fail) |
+| 013 | Hanya cikgu boleh cipta kelas / hantar pesanan kelas |
+| 014 | Kelulusan admin untuk akaun cikgu (`profiles.status`) |
+| 015 | Kod keluarga — ibu & bapa berkongsi rekod anak yang sama |
 
 `supabase/dev-seed.sql` ialah data ujian — **jangan** jalankan pada projek production.
 

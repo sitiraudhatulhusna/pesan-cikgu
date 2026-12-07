@@ -7,6 +7,8 @@ import { LogoutButton } from "@/components/LogoutButton";
 import { BrandMark } from "@/components/BrandMark";
 import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 import { requireAdmin } from "./gate";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 import "../globals.css";
 
 const baloo = Baloo_2({
@@ -98,6 +100,14 @@ export default function AdminLayout({
 async function AdminShell({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
 
+  // Teacher sign-ups waiting for approval → banner on every admin page.
+  const supabase = await createClient();
+  const { count: pendingTeachers } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "teacher")
+    .eq("status", "pending");
+
   return (
     <div
       className={`${nunito.variable} ${baloo.variable} flex min-h-screen flex-col bg-white text-[#1F2937] md:flex-row`}
@@ -137,7 +147,18 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="min-w-0 flex-1 px-4 pb-10 pt-6 md:px-7 md:pb-10">
-        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">{children}</div>
+        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">
+          {(pendingTeachers ?? 0) > 0 && (
+            <Link
+              href="/admin/cikgu"
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-sm font-extrabold text-[#8A4B08]"
+            >
+              <span>⏳ {pendingTeachers} akaun cikgu menunggu pengesahan</span>
+              <span className="underline">Semak →</span>
+            </Link>
+          )}
+          {children}
+        </div>
       </main>
       </NoticesProvider>
     </div>
