@@ -31,8 +31,17 @@ const CATEGORY_STYLES: Record<string, string> = {
   Consent: "bg-[#F1EBFF] text-[#6D28D9]",
 };
 
+/** Localized category label (BM by default, EN when selected). */
+const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  Announcement: "catAnnouncement",
+  Homework: "catHomework",
+  Event: "catEvent",
+  Payment: "catPayment",
+  Consent: "catConsent",
+};
+
 export default function MessagesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const supabase = createClient();
   const [messages, setMessages] = useState<ParentMessage[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -235,7 +244,7 @@ export default function MessagesPage() {
                     )}
                     {isReminded && (
                       <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-black text-white">
-                        PERINGATAN
+                        {language === "ms" ? "PERINGATAN" : "REMINDER"}
                       </span>
                     )}
                     <span
@@ -243,11 +252,15 @@ export default function MessagesPage() {
                         CATEGORY_STYLES[m.category] ?? "bg-[#F3F5F9] text-[#5B6475]"
                       }`}
                     >
-                      {m.category}
+                      {t(
+                        (CATEGORY_LABEL_KEYS[m.category] ?? "catAnnouncement") as Parameters<
+                          typeof t
+                        >[0]
+                      )}
                     </span>
                     {m.priority === "urgent" && (
                       <span className="rounded-full bg-[#FFE4DE] px-2 py-0.5 text-[11px] font-black text-[#B42318]">
-                        SEGERA
+                        {language === "ms" ? "SEGERA" : "URGENT"}
                       </span>
                     )}
                     {m.deadline && (
@@ -266,7 +279,7 @@ export default function MessagesPage() {
                       {m.updated_at &&
                         m.updated_at > (readAtMap.get(m.id) ?? "") && (
                           <span className="rounded-xl bg-[#FFF7DB] px-3 py-2 text-xs font-black text-[#8A4B08]">
-                            DIKEMAS KINI
+                            {language === "ms" ? "DIKEMAS KINI" : "UPDATED"}
                           </span>
                         )}
                     </span>
