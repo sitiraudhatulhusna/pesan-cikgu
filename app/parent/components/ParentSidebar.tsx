@@ -9,6 +9,7 @@ import { LanguageSwitcher } from "../../../lib/i18n/LanguageSwitcher";
 import { LogoutButton } from "@/components/LogoutButton";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
+import { childColor } from "@/lib/childColors";
 
 interface SidebarChild {
   id: string;
@@ -62,7 +63,8 @@ export function ParentSidebar() {
             const { data: rows } = await supabase
                 .from("children")
                 .select("id, full_name, class_id, classes(name)")
-                .in("id", ids);
+                .in("id", ids)
+                .order("full_name");
             setKids(
                 (rows ?? []).map((r) => {
                     const cls = r.classes as unknown as { name?: string }[] | { name?: string } | null;
@@ -137,13 +139,21 @@ export function ParentSidebar() {
                         Belum ada anak didaftarkan.
                     </span>
                 ) : (
-                    kids.map((k) => (
-                        <span key={k.id} className="flex flex-col">
-                            <span className="text-xl font-extrabold leading-tight text-[#3B1A78]">
-                                {k.full_name}
-                            </span>
-                            <span className="text-[13px] font-extrabold text-[#5B3A99]">
-                                {k.class_name ?? "Tiada kelas"}
+                    kids.map((k, i) => (
+                        <span key={k.id} className="flex items-start gap-2">
+                            {/* Same colour as the child's chips on every page */}
+                            <span
+                                className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
+                                style={{ background: childColor(i).dot }}
+                                aria-hidden="true"
+                            />
+                            <span className="flex flex-col">
+                                <span className="text-base font-extrabold leading-tight text-[#3B1A78]">
+                                    {k.full_name}
+                                </span>
+                                <span className="text-[13px] font-extrabold text-[#5B3A99]">
+                                    {k.class_name ?? "Tiada kelas"}
+                                </span>
                             </span>
                         </span>
                     ))

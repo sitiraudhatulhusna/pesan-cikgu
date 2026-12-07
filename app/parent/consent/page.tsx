@@ -9,6 +9,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
 import { friendlyError } from "@/lib/errors";
+import { childColor } from "@/lib/childColors";
 
 interface ConsentForm {
   id: string;
@@ -72,7 +73,8 @@ export default function ConsentPage() {
         const { data: kidsData, error: kidsError } = await supabase
           .from("children")
           .select("id, full_name, class_id")
-          .in("id", childIds);
+          .in("id", childIds)
+          .order("full_name");
         if (kidsError) {
           setError(friendlyError(kidsError));
           setLoading(false);
@@ -217,9 +219,18 @@ export default function ConsentPage() {
                       return (
                         <div
                           key={child.id}
-                          className="flex items-center gap-2 rounded-lg bg-[#F8F5FF] px-3 py-2"
+                          className="flex items-center gap-2 rounded-lg px-3 py-2"
+                          style={{ background: childColor(children.findIndex((c) => c.id === child.id)).bg }}
                         >
-                          <span className="text-xs font-extrabold text-[#3B1A78]">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ background: childColor(children.findIndex((c) => c.id === child.id)).dot }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="text-xs font-extrabold"
+                            style={{ color: childColor(children.findIndex((c) => c.id === child.id)).fg }}
+                          >
                             {child.full_name}
                           </span>
                           {resp ? (

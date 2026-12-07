@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { malaysiaDate } from "@/lib/date";
+import { childColor, shortName } from "@/lib/childColors";
 import { useLanguage } from "../../lib/i18n/LanguageProvider";
 
 interface DashMessage {
@@ -215,28 +216,45 @@ export default function ParentDashboardPage() {
         {/* Child picker (2+ children) */}
         {raw && raw.kids.length > 1 && (
           <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label={isMalay ? "Pilih anak" : "Choose child"}>
-            {[{ id: "all", full_name: isMalay ? "Semua anak" : "All children" }, ...raw.kids].map((k) => (
-              <button
-                key={k.id}
-                type="button"
-                role="tab"
-                aria-selected={selected === k.id}
-                onClick={() => setSelected(k.id)}
-                className={`h-10 rounded-full border-2 px-4 text-sm font-black ${
-                  selected === k.id
-                    ? "border-[#6D28D9] bg-[#6D28D9] text-white"
-                    : "border-[#ECEEF3] bg-white text-[#1F2937]"
-                }`}
-              >
-                {k.full_name}
-              </button>
-            ))}
+            {[{ id: "all", full_name: isMalay ? "Semua anak" : "All children" }, ...raw.kids].map((k) => {
+              const idx = raw.kids.findIndex((x) => x.id === k.id);
+              const col = idx >= 0 ? childColor(idx) : null;
+              const active = selected === k.id;
+              return (
+                <button
+                  key={k.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelected(k.id)}
+                  className="h-10 rounded-full border-2 px-4 text-sm font-black"
+                  style={
+                    col
+                      ? {
+                          background: active ? col.dot : col.bg,
+                          borderColor: active ? col.dot : col.border,
+                          color: active ? "#fff" : col.fg,
+                        }
+                      : {
+                          background: active ? "#1F2937" : "#fff",
+                          borderColor: active ? "#1F2937" : "#ECEEF3",
+                          color: active ? "#fff" : "#1F2937",
+                        }
+                  }
+                >
+                  {col ? shortName(k.full_name) : k.full_name}
+                </button>
+              );
+            })}
           </div>
         )}
 
         {selectedKid && (
           <div className="mb-5 flex items-center gap-4 rounded-2xl border border-[#E9E5F2] bg-[#FBF9FF] p-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F1EBFF] text-2xl font-black text-[#6D28D9]">
+            <div
+              className="flex h-14 w-14 items-center justify-center rounded-full text-2xl font-black text-white"
+              style={{ background: childColor(raw?.kids.findIndex((x) => x.id === selectedKid.id) ?? 0).dot }}
+            >
               {selectedKid.full_name.charAt(0)}
             </div>
             <div>
