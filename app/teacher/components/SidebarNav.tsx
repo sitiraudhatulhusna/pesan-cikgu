@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
-const NAV: Array<{ href: string; labelKey: "tDashboard" | "tMyPosts" | "tCreate" | "tMyClass"; icon: IconName }> = [
+const NAV: Array<{ href: string; labelKey: "tDashboard" | "tMyPosts" | "tCreate" | "tMyClass" | "tAssignments"; icon: IconName }> = [
   { href: "/teacher", labelKey: "tDashboard", icon: "dashboard" },
   { href: "/teacher/posts", labelKey: "tMyPosts", icon: "posts" },
   { href: "/teacher/create", labelKey: "tCreate", icon: "plus" },
   { href: "/teacher/class", labelKey: "tMyClass", icon: "classroom" },
+  { href: "/teacher/assignments", labelKey: "tAssignments", icon: "assignments" },
 ];
 
 // Exact-match active state so /teacher/posts doesn't also match /teacher.

@@ -58,7 +58,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [isClassTeacher, setIsClassTeacher] = useState(false);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -131,9 +130,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       email: user.email ?? email,
       name: profile?.full_name ?? name,
       role: profileRole,
-      ...(profileRole === "teacher" && mode === "signup"
-        ? { teacher: { isClassTeacher } }
-        : {}),
     });
     refresh();
     setStep("success");
@@ -230,7 +226,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
       await signUp(email, password, {
         role: activeRole === "teacher" ? "teacher" : "parent",
         full_name: name.trim(),
-        ...(activeRole === "teacher" ? { isClassTeacher } : {}),
       });
       setOtp("");
       setStep("signupOtp");
@@ -702,12 +697,9 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
             </Field>
 
             {activeRole === "teacher" && (
-              <ClassTeacherToggle
-                checked={isClassTeacher}
-                onChange={setIsClassTeacher}
-                label={t.classTeacherLabel}
-                helper={t.classTeacherHelper}
-              />
+              <p className="rounded-[20px] bg-teacher-light p-4 text-xs font-semibold text-teacher-text/80">
+                {t.classTeacherHelper}
+              </p>
             )}
 
             <label className="flex items-start gap-3 text-sm font-semibold text-muted">
@@ -830,7 +822,7 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
             <p className="font-semibold text-muted">{t.successText}</p>
             {session.role === "teacher" && (
               <span className="animate-pop-in rounded-pill bg-teacher-light px-4 py-2 text-sm font-extrabold text-teacher-text">
-                {isClassTeacher ? t.teacherChip() : t.teacherChipPlain()}
+                {t.teacherChipPlain()}
               </span>
             )}
             <a

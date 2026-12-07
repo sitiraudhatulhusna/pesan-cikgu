@@ -58,40 +58,64 @@ export async function getMyPosts(): Promise<TeacherPost[]> {
 
   const { data: msgs } = await supabase
     .from("messages")
-    .select("id, category, title, deadline, created_at, priority")
+    .select("id, category, title, deadline, created_at, priority, class_id")
     .eq("sender_id", user?.id ?? "")
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(20);
 
-  const { data: myClasses } = await supabase
-    .from("classes")
-    .select("id")
-    .eq("teacher_id", user?.id ?? "");
-
-  const classIds = (myClasses ?? []).map((c) => c.id);
+  // Recipient totals per class: every message is class-scoped (audience
+  // 'kelas'), so the denominator is the number of parent links in that
+  // class — for homeroom and subject messages alike.
+  const msgClassIds = [
+    ...new Set((msgs ?? []).map((m) => m.class_id).filter(Boolean)),
+  ] as string[];
 
   const { data: kids } = await supabase
     .from("children")
-    .select("id")
+    .select("id, class_id")
     .in(
       "class_id",
-      classIds.length ? classIds : ["00000000-0000-0000-0000-000000000000"]
+      msgClassIds.length ? msgClassIds : ["00000000-0000-0000-0000-000000000000"]
     );
 
-  const total = kids?.length ?? 0;
+  const { data: links } = await supabase
+    .from("parent_children")
+    .select("child_id")
+    .in(
+      "child_id",
+      (kids ?? []).length ? (kids ?? []).map((k) => k.id) : ["00000000-0000-0000-0000-000000000000"]
+    );
+
+  // child_id → parent count, then class_id → recipient total.
+  const parentsByChild = new Map<string, number>();
+  for (const l of links ?? []) {
+    parentsByChild.set(l.child_id, (parentsByChild.get(l.child_id) ?? 0) + 1);
+  }
+  const totalByClass = new Map<string, number>();
+  for (const k of kids ?? []) {
+    totalByClass.set(
+      k.class_id,
+      (totalByClass.get(k.class_id) ?? 0) + (parentsByChild.get(k.id) ?? 0),
+    );
+  }
 
   const { data: reads } = await supabase
     .from("message_reads")
-    .select("message_id")
+    .select("message_id, reader_id")
     .in(
       "message_id",
       (msgs ?? []).length ? (msgs ?? []).map((m) => m.id) : ["00000000-0000-0000-0000-000000000000"]
     );
 
+  // Dedupe per (message, reader): a parent with several children in the
+  // class is still one recipient.
+  const readKeys = new Set<string>();
+  for (const r of reads ?? []) readKeys.add(`${r.message_id}:${r.reader_id}`);
   const readCount = new Map<string, number>();
-  for (const r of reads ?? []) {
-    readCount.set(r.message_id, (readCount.get(r.message_id) ?? 0) + 1);
+  for (const key of readKeys) {
+    const messageId = key.slice(0, key.lastIndexOf(":"));
+    readCount.set(messageId, (readCount.get(messageId) ?? 0) + 1);
   }
 
   // Consent responses for this teacher's consent posts.
@@ -132,6 +156,7 @@ export async function getMyPosts(): Promise<TeacherPost[]> {
 
   return (msgs ?? []).map((m) => {
     const rows = responsesByMsg.get(m.id) ?? [];
+    const total = m.class_id ? (totalByClass.get(m.class_id) ?? 0) : 0;
     const consentSummary: ConsentSummary | undefined = formByMsg.has(m.id)
       ? {
           formId: formByMsg.get(m.id)!,
@@ -356,4 +381,201 @@ export async function getSignedFormsSummary(): Promise<string> {
   const responses = await getConsentResponses(forms.map((f) => f.form_id));
   const answered = new Set(responses.map((r) => `${r.form_id}:${r.child_name}`)).size;
   return `${answered}/${forms.length}`;
+}
+
+// ---------------------------------------------------------------------------
+// Teaching assignments (Tugasan Mengajar) — academic-year aware.
+// ---------------------------------------------------------------------------
+
+export interface ClassOption {
+  id: string;
+  name: string;
+  level: number;
+}
+
+export interface AcademicYearInfo {
+  id: string;
+  name: string;
+}
+
+export interface SubjectOption {
+  id: string;
+  name: string;
+}
+
+export interface ClassTeacherAssignment {
+  classId: string;
+  className: string;
+  classLevel: number;
+}
+
+export interface SubjectAssignment {
+  subjectId: string;
+  subjectName: string;
+  /** Classes the teacher teaches this subject to this year. */
+  classes: ClassOption[];
+}
+
+export interface TeachingAssignments {
+  year: AcademicYearInfo | null;
+  /** Current-year guru kelas assignment, if any. */
+  classTeacher: ClassTeacherAssignment | null;
+  subjects: SubjectAssignment[];
+}
+
+export async function getAcademicYear(): Promise<AcademicYearInfo | null> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("academic_years")
+    .select("id, name")
+    .eq("is_current", true)
+    .limit(1);
+  return data?.[0] ?? null;
+}
+
+/** Full assignment view for the Tugasan Mengajar page (current year). */
+export async function getTeachingAssignments(): Promise<TeachingAssignments> {
+  await connection();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const year = await getAcademicYear();
+  if (!year || !user) {
+    return { year, classTeacher: null, subjects: [] };
+  }
+
+  const [classRows, subjectRows] = await Promise.all([
+    supabase
+      .from("teacher_class_assignments")
+      .select("class_id, is_class_teacher, classes(id, name, level)")
+      .eq("teacher_id", user.id)
+      .eq("academic_year_id", year.id)
+      .eq("is_class_teacher", true),
+    supabase
+      .from("teacher_subject_assignments")
+      .select("subject_id, class_id, subjects(name), classes(id, name, level)")
+      .eq("teacher_id", user.id)
+      .eq("academic_year_id", year.id)
+      .order("class_id"),
+  ]);
+
+  const homeroom = (classRows.data ?? [])[0];
+  const classTeacher = homeroom
+    ? {
+        classId: homeroom.class_id,
+        className: (homeroom.classes as unknown as { name: string })?.name ?? "—",
+        classLevel:
+          (homeroom.classes as unknown as { level: number })?.level ?? 0,
+      }
+    : null;
+
+  // Group subject rows by subject.
+  const bySubject = new Map<string, SubjectAssignment>();
+  for (const row of subjectRows.data ?? []) {
+    const subjectName =
+      (row.subjects as unknown as { name: string } | null)?.name ?? "—";
+    const cls = row.classes as unknown as {
+      id: string;
+      name: string;
+      level: number;
+    } | null;
+    let entry = bySubject.get(row.subject_id);
+    if (!entry) {
+      entry = { subjectId: row.subject_id, subjectName, classes: [] };
+      bySubject.set(row.subject_id, entry);
+    }
+    if (cls) {
+      entry.classes.push({ id: cls.id, name: cls.name, level: cls.level });
+    }
+  }
+
+  return { year, classTeacher, subjects: [...bySubject.values()] };
+}
+
+export interface AnnouncementOptions {
+  year: AcademicYearInfo | null;
+  /** Classes where the teacher is guru kelas this year. */
+  classTeacherClasses: ClassOption[];
+  /** Subject assignments this year, grouped per subject. */
+  subjects: SubjectAssignment[];
+}
+
+/** What the create-announcement page may offer the teacher. */
+export async function getAnnouncementOptions(): Promise<AnnouncementOptions> {
+  await connection();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const year = await getAcademicYear();
+  if (!year || !user) {
+    return { year, classTeacherClasses: [], subjects: [] };
+  }
+
+  const [classRows, subjectRows] = await Promise.all([
+    supabase
+      .from("teacher_class_assignments")
+      .select("class_id, classes(id, name, level)")
+      .eq("teacher_id", user.id)
+      .eq("academic_year_id", year.id)
+      .eq("is_class_teacher", true),
+    supabase
+      .from("teacher_subject_assignments")
+      .select("subject_id, class_id, subjects(name), classes(id, name, level)")
+      .eq("teacher_id", user.id)
+      .eq("academic_year_id", year.id)
+      .order("class_id"),
+  ]);
+
+  const classTeacherClasses = (classRows.data ?? [])
+    .map((r) => r.classes as unknown as { id: string; name: string; level: number } | null)
+    .filter((c): c is ClassOption => c !== null);
+
+  const bySubject = new Map<string, SubjectAssignment>();
+  for (const row of subjectRows.data ?? []) {
+    const subjectName =
+      (row.subjects as unknown as { name: string } | null)?.name ?? "—";
+    const cls = row.classes as unknown as {
+      id: string;
+      name: string;
+      level: number;
+    } | null;
+    let entry = bySubject.get(row.subject_id);
+    if (!entry) {
+      entry = { subjectId: row.subject_id, subjectName, classes: [] };
+      bySubject.set(row.subject_id, entry);
+    }
+    if (cls) {
+      entry.classes.push({ id: cls.id, name: cls.name, level: cls.level });
+    }
+  }
+
+  return {
+    year,
+    classTeacherClasses,
+    subjects: [...bySubject.values()],
+  };
+}
+
+/** All classes (safe subset) via the list_class_directory RPC. */
+export async function getClassDirectory(): Promise<ClassOption[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("list_class_directory");
+  return (data ?? []) as ClassOption[];
+}
+
+/** Subject catalog for pickers. */
+export async function getSubjectCatalog(): Promise<SubjectOption[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("subjects")
+    .select("id, name")
+    .order("name");
+  return (data ?? []) as SubjectOption[];
 }

@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageCategory, MessagePriority } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import type {
+  ClassOption,
+  SubjectAssignment,
+} from "@/lib/teacher/data";
 
 const CATEGORIES: { key: MessageCategory; label: string }[] = [
   { key: "Announcement", label: "Pengumuman" },
@@ -33,13 +37,24 @@ export interface MessageFormValues {
 /**
  * Consent forms with responses cannot have "Perlu persetujuan" turned off —
  * the edit page passes consentLocked={true} when it detects responses.
+ *
+ * Create mode takes `options` (from getAnnouncementOptions): the teacher picks
+ * "Pesanan Guru Kelas" (any class they lead) or "Pesanan Guru Subjek"
+ * (subject → one of its assigned classes). The insert RLS policy is the
+ * server-side authority — unassigned combos are rejected even if tampered.
  */
+export interface CreateMessageOptions {
+  classTeacherClasses: ClassOption[];
+  subjects: SubjectAssignment[];
+}
+
 export function MessageForm({
   mode,
   messageId,
   initial,
   classId,
   consentLocked = false,
+  options,
 }: {
   mode: "create" | "edit";
   /** Required in edit mode. */
@@ -50,9 +65,56 @@ export function MessageForm({
   classId: string | null;
   /** Edit mode: block turning off consent when responses exist. */
   consentLocked?: boolean;
+  /** Required in create mode. */
+  options?: CreateMessageOptions;
 }) {
   const router = useRouter();
   const { t } = useLanguage();
+  const hasOptions = mode === "create" && options !== undefined;
+  const canClassMessage = (options?.classTeacherClasses.length ?? 0) > 0;
+  const canSubjectMessage = (options?.subjects.length ?? 0) > 0;
+
+  type MessageKind = "kelas" | "subjek";
+  const [kind, setKind] = useState<MessageKind>(
+    canClassMessage ? "kelas" : "subjek",
+  );
+  // Class message target (guru kelas only).
+  const [pickedClassId, setPickedClassId] = useState<string>(
+    options?.classTeacherClasses[0]?.id ?? "",
+  );
+  // Subject message target: subject first, then one of its classes.
+  const [pickedSubjectId, setPickedSubjectId] = useState<string>(
+    options?.subjects[0]?.subjectId ?? "",
+  );
+  const pickedSubject = options?.subjects.find(
+    (s) => s.subjectId === pickedSubjectId,
+  );
+  const [pickedSubjectClassId, setPickedSubjectClassId] = useState<string>(
+    pickedSubject?.classes[0]?.id ?? "",
+  );
+  // Reset the class pick when the subject changes.
+  function onSubjectChange(subjectId: string) {
+    setPickedSubjectId(subjectId);
+    const subject = options?.subjects.find((s) => s.subjectId === subjectId);
+    setPickedSubjectClassId(subject?.classes[0]?.id ?? "");
+  }
+
+  // Effective class/subject for the insert + submission gating.
+  const effectiveClassId = hasOptions
+    ? kind === "kelas"
+      ? pickedClassId
+      : pickedSubjectClassId
+    : classId;
+  const effectiveSubjectId = hasOptions
+    ? kind === "subjek"
+      ? pickedSubjectId
+      : null
+    : null;
+  const canSubmit =
+    mode === "edit" ||
+    (kind === "kelas" && !!effectiveClassId) ||
+    (kind === "subjek" && !!effectiveSubjectId && !!effectiveClassId);
+
   const [category, setCategory] = useState<MessageCategory>(
     initial?.category ?? "Announcement",
   );
@@ -103,7 +165,8 @@ export function MessageForm({
           checklist: checklist.length ? checklist : null,
           requires_consent: requiresConsent,
           audience: "kelas",
-          class_id: classId,
+          class_id: effectiveClassId,
+          subject_id: effectiveSubjectId,
           sender_id: user.id,
         })
         .select("id")
@@ -121,7 +184,7 @@ export function MessageForm({
           .insert({
             message_id: msg.id,
             title: title.trim(),
-            class_id: classId,
+            class_id: effectiveClassId,
             created_by: user.id,
           });
         if (formError) {
@@ -132,11 +195,11 @@ export function MessageForm({
       }
 
       // bag_items: one row per checklist item per child in the class.
-      if (checklist.length && deadline && classId) {
+      if (checklist.length && deadline && effectiveClassId) {
         const { data: kids } = await supabase
           .from("children")
           .select("id")
-          .eq("class_id", classId);
+          .eq("class_id", effectiveClassId);
 
         const rows = (kids ?? []).flatMap((k) =>
           checklist.map((label) => ({
@@ -195,6 +258,92 @@ export function MessageForm({
       onSubmit={submit}
       className="flex flex-col gap-4 rounded-3xl border-2 border-[#ECEEF3] bg-white p-6"
     >
+      {hasOptions && (canClassMessage || canSubjectMessage) && (
+        <div className="flex flex-col gap-2">
+          <span className="text-[15px] font-black">{t("tMessageType")}</span>
+          <div className="flex flex-wrap gap-2">
+            {canClassMessage && (
+              <button
+                type="button"
+                onClick={() => setKind("kelas")}
+                aria-pressed={kind === "kelas"}
+                className={`h-10 rounded-xl border-2 px-3.5 text-sm font-black ${
+                  kind === "kelas"
+                    ? "border-[#6D28D9] bg-[#F1EBFF] text-[#6D28D9]"
+                    : "border-[#ECEEF3] bg-white text-[#374151]"
+                }`}
+              >
+                {t("tKindClass")}
+              </button>
+            )}
+            {canSubjectMessage && (
+              <button
+                type="button"
+                onClick={() => setKind("subjek")}
+                aria-pressed={kind === "subjek"}
+                className={`h-10 rounded-xl border-2 px-3.5 text-sm font-black ${
+                  kind === "subjek"
+                    ? "border-[#6D28D9] bg-[#F1EBFF] text-[#6D28D9]"
+                    : "border-[#ECEEF3] bg-white text-[#374151]"
+                }`}
+              >
+                {t("tKindSubject")}
+              </button>
+            )}
+          </div>
+
+          {kind === "kelas" && options!.classTeacherClasses.length > 1 && (
+            <label className="flex flex-col gap-1.5 text-sm font-black">
+              {t("tKindClassPick")}
+              <select
+                value={pickedClassId}
+                onChange={(e) => setPickedClassId(e.target.value)}
+                className="h-12 rounded-input border-2 border-line bg-white px-3.5 text-[15px] font-bold text-[#1F2937] outline-none"
+              >
+                {options!.classTeacherClasses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {kind === "subjek" && (
+            <div className="flex flex-wrap gap-3">
+              <label className="flex flex-col gap-1.5 text-sm font-black">
+                {t("tKindSubjectPick")}
+                <select
+                  value={pickedSubjectId}
+                  onChange={(e) => onSubjectChange(e.target.value)}
+                  className="h-12 min-w-52 rounded-input border-2 border-line bg-white px-3.5 text-[15px] font-bold text-[#1F2937] outline-none"
+                >
+                  {options!.subjects.map((s) => (
+                    <option key={s.subjectId} value={s.subjectId}>
+                      {s.subjectName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm font-black">
+                {t("tKindSubjectClassPick")}
+                <select
+                  value={pickedSubjectClassId}
+                  onChange={(e) => setPickedSubjectClassId(e.target.value)}
+                  className="h-12 min-w-52 rounded-input border-2 border-line bg-white px-3.5 text-[15px] font-bold text-[#1F2937] outline-none"
+                >
+                  {(pickedSubject?.classes ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <span className="text-[15px] font-black">{t("tCategory")}</span>
         <div className="flex flex-wrap gap-2">
@@ -303,7 +452,7 @@ export function MessageForm({
 
       <button
         type="submit"
-        disabled={busy || (mode === "create" && !classId)}
+        disabled={busy || (mode === "create" && !canSubmit)}
         className="h-[52px] rounded-2xl bg-[#6D28D9] text-base font-black text-white shadow-[0_5px_0_#4C1D95] disabled:opacity-40"
       >
         {busy
@@ -311,10 +460,12 @@ export function MessageForm({
             ? t("tSending")
             : t("tSaving")
           : mode === "create"
-            ? t("tSendToClass")
+            ? kind === "subjek"
+              ? t("tSendToSubjectClass")
+              : t("tSendToClass")
             : t("tSaveChanges")}
       </button>
-      {mode === "create" && !classId && (
+      {mode === "create" && !canSubmit && (
         <p className="m-0 text-sm font-bold text-[#B42318]">
           {t("tNoClassWarning")}
         </p>
