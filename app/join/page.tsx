@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { QRCodeSVG } from "qrcode.react";
 
 /**
  * /join?code=XXXXXX — share entry point.
@@ -17,6 +16,7 @@ function JoinInner() {
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("code") ?? "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read URL once on mount
     setCode(code);
     if (code) {
       // Persist for the join form on /parent/children to pick up.
