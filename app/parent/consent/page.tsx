@@ -8,16 +8,19 @@ import {
 } from "../components/ParentPageShell";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
 
 interface ConsentForm {
   id: string;
   title: string;
   message_id: string | null;
+  class_id: string | null;
 }
 
 interface ChildRow {
   id: string;
   full_name: string;
+  class_id: string | null;
 }
 
 interface ResponseRow {
@@ -68,10 +71,10 @@ export default function ConsentPage() {
       if (childIds.length > 0) {
         const { data: kidsData, error: kidsError } = await supabase
           .from("children")
-          .select("id, full_name")
+          .select("id, full_name, class_id")
           .in("id", childIds);
         if (kidsError) {
-          setError(kidsError.message);
+          setError(friendlyError(kidsError));
           setLoading(false);
           return;
         }
@@ -81,22 +84,37 @@ export default function ConsentPage() {
 
       const { data: formRows, error: formError } = await supabase
         .from("consent_forms")
-        .select("id, title, message_id")
+        .select("id, title, message_id, class_id")
         .order("created_at", { ascending: false });
 
       if (formError) {
-        setError(formError.message);
+        setError(friendlyError(formError));
         setLoading(false);
         return;
       }
-      setForms(formRows ?? []);
+      // Hide forms whose teacher message was deleted.
+      const msgIds = (formRows ?? [])
+        .map((f) => f.message_id)
+        .filter((id): id is string => !!id);
+      let liveMsgIds = new Set<string>();
+      if (msgIds.length > 0) {
+        const { data: live } = await supabase
+          .from("messages")
+          .select("id")
+          .in("id", msgIds)
+          .is("deleted_at", null);
+        liveMsgIds = new Set((live ?? []).map((m) => m.id as string));
+      }
+      setForms(
+        (formRows ?? []).filter((f) => !f.message_id || liveMsgIds.has(f.message_id)),
+      );
 
       const { data: respRows, error: respError } = await supabase
         .from("consent_responses")
         .select("id, form_id, child_id, response")
         .eq("parent_id", user.id);
 
-      if (respError) setError(respError.message);
+      if (respError) setError(friendlyError(respError));
       setResponses(respRows ?? []);
       setLoading(false);
     }
@@ -109,8 +127,13 @@ export default function ConsentPage() {
     responses.map((r) => [respondedKey(r.form_id, r.child_id), r.response])
   );
 
+  // A class form only concerns the children in that class; a school-wide
+  // form (class_id null) concerns every child.
+  const childrenFor = (form: ConsentForm) =>
+    children.filter((c) => !form.class_id || c.class_id === form.class_id);
+
   const pending = forms.filter((f) =>
-    children.some((c) => !responseMap.has(respondedKey(f.id, c.id)))
+    childrenFor(f).some((c) => !responseMap.has(respondedKey(f.id, c.id)))
   ).length;
   const approved = responses.filter((r) => r.response === "Saya benarkan").length;
   const denied = responses.filter((r) => r.response === "Tidak benarkan").length;
@@ -125,12 +148,13 @@ export default function ConsentPage() {
       response,
       parent_name: parentName.trim(),
       parent_phone: parentPhone.trim(),
-      signature_path: signaturePath.trim() || null,
+      // Typed signature; falls back to the typed full name.
+      signature_path: signaturePath.trim() || parentName.trim(),
     });
 
     setBusyId(null);
     if (error) {
-      setError(error.message);
+      setError(friendlyError(error));
       return;
     }
     setResponses((prev) => [
@@ -187,7 +211,7 @@ export default function ConsentPage() {
                 >
                   <p className="m-0 text-sm font-extrabold text-[#1F2937]">{form.title}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {children.map((child) => {
+                    {childrenFor(form).map((child) => {
                       const resp = responseMap.get(respondedKey(form.id, child.id));
                       return (
                         <div

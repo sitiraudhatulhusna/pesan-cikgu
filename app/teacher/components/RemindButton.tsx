@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
 
 /**
  * "Ingatkan X ibu bapa" — stamps reminded_at on the message via Supabase.
@@ -31,13 +32,14 @@ export function RemindButton({
     if (sent || busy) return;
     setBusy(true);
     setError(null);
-    const { error } = await supabase
-      .from("messages")
-      .update({ reminded_at: new Date().toISOString() })
-      .eq("id", messageId);
+    // RPC: teachers can't UPDATE messages directly (RLS), so the reminder
+    // stamp goes through a function that checks sender/admin server-side.
+    const { error } = await supabase.rpc("remind_message", {
+      p_message_id: messageId,
+    });
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(friendlyError(error));
       return;
     }
     setSent(true);

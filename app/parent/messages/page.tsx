@@ -8,6 +8,7 @@ import {
 } from "../components/ParentPageShell";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
 
 interface ParentMessage {
   id: string;
@@ -17,6 +18,7 @@ interface ParentMessage {
   body: string;
   deadline: string | null;
   audience: string;
+  class_id: string | null;
   created_at: string;
   sender_id: string;
   reminded_at: string | null;
@@ -44,11 +46,14 @@ export default function MessagesPage() {
   const { t, language } = useLanguage();
   const supabase = createClient();
   const [messages, setMessages] = useState<ParentMessage[]>([]);
-  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  // Read receipts are per child: "messageId:childId".
+  const [readPairs, setReadPairs] = useState<Set<string>>(new Set());
   const [readAtMap, setReadAtMap] = useState<Map<string, string | null>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [children, setChildren] = useState<{ id: string; full_name: string }[]>([]);
+  const [children, setChildren] = useState<
+    { id: string; full_name: string; class_id: string | null }[]
+  >([]);
 
   useEffect(() => {
     async function load() {
@@ -76,7 +81,7 @@ export default function MessagesPage() {
       if (childIds.length > 0) {
         const { data: kids } = await supabase
           .from("children")
-          .select("id, full_name")
+          .select("id, full_name, class_id")
           .in("id", childIds);
         setChildren(kids ?? []);
       } else {
@@ -98,7 +103,7 @@ export default function MessagesPage() {
       const { data: msgs, error: msgError } = await supabase
         .from("messages")
         .select(
-          "id, category, priority, title, body, deadline, audience, created_at, sender_id, reminded_at, updated_at"
+          "id, category, priority, title, body, deadline, audience, class_id, created_at, sender_id, reminded_at, updated_at"
         )
         .is("deleted_at", null)
         .or(
@@ -110,7 +115,7 @@ export default function MessagesPage() {
         .limit(50);
 
       if (msgError) {
-        setError(msgError.message);
+        setError(friendlyError(msgError));
         setLoading(false);
         return;
       }
@@ -121,15 +126,21 @@ export default function MessagesPage() {
       // after a read can show the "DIKEMAS KINI" badge).
       const { data: reads } = await supabase
         .from("message_reads")
-        .select("message_id, read_at")
+        .select("message_id, child_id, read_at")
         .eq("reader_id", user.id);
 
-      setReadIds(new Set((reads ?? []).map((r) => r.message_id)));
-      setReadAtMap(
-        new Map(
-          (reads ?? []).map((r) => [r.message_id, r.read_at as string | null]),
-        ),
+      setReadPairs(
+        new Set((reads ?? []).map((r) => `${r.message_id}:${r.child_id}`)),
       );
+      // Earliest read per message: an edit after it shows "DIKEMAS KINI".
+      const firstRead = new Map<string, string | null>();
+      for (const r of reads ?? []) {
+        const prev = firstRead.get(r.message_id);
+        if (!prev || (r.read_at && r.read_at < prev)) {
+          firstRead.set(r.message_id, r.read_at as string | null);
+        }
+      }
+      setReadAtMap(firstRead);
       setLoading(false);
     }
 
@@ -137,28 +148,46 @@ export default function MessagesPage() {
   }, [supabase]);
 
   async function markRead(messageId: string, childId: string) {
-    if (readIds.has(messageId)) return;
+    const key = `${messageId}:${childId}`;
+    if (readPairs.has(key)) return;
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
 
     // Optimistic update.
-    setReadIds((prev) => new Set(prev).add(messageId));
+    setReadPairs((prev) => new Set(prev).add(key));
     const { error } = await supabase.from("message_reads").upsert({
       message_id: messageId,
       reader_id: user.id,
       child_id: childId,
     });
     if (error) {
-      setReadIds((prev) => {
+      setReadPairs((prev) => {
         const next = new Set(prev);
-        next.delete(messageId);
+        next.delete(key);
         return next;
       });
-      setError(error.message);
+      setError(friendlyError(error));
     }
   }
+
+  // Children a message is for: every child for school notices, otherwise
+  // only the children in that class.
+  const childrenFor = (m: ParentMessage) =>
+    m.audience === "sekolah"
+      ? children
+      : children.filter((c) => c.class_id === m.class_id);
+
+  // A message counts as read once it is read for every child it concerns.
+  const readIds = new Set(
+    messages
+      .filter((m) => {
+        const kids = childrenFor(m);
+        return kids.length > 0 && kids.every((c) => readPairs.has(`${m.id}:${c.id}`));
+      })
+      .map((m) => m.id),
+  );
 
   const unread = messages.filter((m) => !readIds.has(m.id)).length;
 
@@ -285,22 +314,23 @@ export default function MessagesPage() {
                     </span>
                   ) : (
                     <div className="flex flex-wrap gap-2">
-                      {children.map((child) => (
-                        <button
-                          key={child.id}
-                          onClick={() => markRead(m.id, child.id)}
-                          className="rounded-xl bg-[#6D28D9] px-4 py-2 text-xs font-black text-white transition hover:bg-[#5B21B6]"
-                        >
-                          Dah baca · {child.full_name}
-                        </button>
-                      ))}
-                      {children.length === 0 && (
-                        <button
-                          onClick={() => markRead(m.id, "")}
-                          className="rounded-xl bg-[#6D28D9] px-4 py-2 text-xs font-black text-white hover:bg-[#5B21B6]"
-                        >
-                          Dah baca
-                        </button>
+                      {childrenFor(m).map((child) =>
+                        readPairs.has(`${m.id}:${child.id}`) ? (
+                          <span
+                            key={child.id}
+                            className="rounded-xl bg-[#E2F7EA] px-4 py-2 text-xs font-black text-[#047857]"
+                          >
+                            ✓ {child.full_name}
+                          </span>
+                        ) : (
+                          <button
+                            key={child.id}
+                            onClick={() => markRead(m.id, child.id)}
+                            className="rounded-xl bg-[#6D28D9] px-4 py-2 text-xs font-black text-white transition hover:bg-[#5B21B6]"
+                          >
+                            Dah baca · {child.full_name}
+                          </button>
+                        ),
                       )}
                     </div>
                   )}

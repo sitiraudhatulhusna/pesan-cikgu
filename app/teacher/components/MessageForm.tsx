@@ -9,6 +9,7 @@ import type {
   ClassOption,
   SubjectAssignment,
 } from "@/lib/teacher/data";
+import { friendlyError } from "@/lib/errors";
 
 const CATEGORIES: { key: MessageCategory; label: string }[] = [
   { key: "Announcement", label: "Pengumuman" },
@@ -173,7 +174,7 @@ export function MessageForm({
         .single();
 
       if (msgError) {
-        setError(msgError.message);
+        setError(friendlyError(msgError));
         setBusy(false);
         return;
       }
@@ -244,7 +245,7 @@ export function MessageForm({
     });
 
     if (rpcError) {
-      setError(rpcError.message);
+      setError(friendlyError(rpcError));
       setBusy(false);
       return;
     }

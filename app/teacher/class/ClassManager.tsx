@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { MyClass } from "@/lib/teacher/data";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
 
 export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) {
   const { t } = useLanguage();
@@ -44,7 +45,7 @@ export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) 
 
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(friendlyError(error));
       return;
     }
 

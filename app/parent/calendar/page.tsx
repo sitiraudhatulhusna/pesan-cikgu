@@ -168,11 +168,13 @@ export default function CalendarPage() {
       const { data: msgs, error: msgError } = await supabase
         .from("messages")
         .select(msgSelect)
+        .is("deleted_at", null)
         .or(
           classIds.length > 0
             ? `audience.eq.sekolah,class_id.in.(${classIds.join(",")})`
             : "audience.eq.sekolah"
         )
+        .order("created_at", { ascending: false })
         .limit(200);
       if (msgError) throw msgError;
 
@@ -228,9 +230,10 @@ export default function CalendarPage() {
       }
 
       // Consent forms not already shown via their message: place on due date.
-      const msgIdSet = new Set((msgs ?? []).map((m) => m.id));
       for (const f of forms ?? []) {
-        if (f.message_id && msgIdSet.has(f.message_id as string)) continue;
+        // Forms tied to a message appear with that message; if the message
+        // was deleted (not in msgs), its form is hidden too.
+        if (f.message_id) continue;
         const date =
           (f.due_date as string | null) ?? (f.created_at as string).slice(0, 10);
         list.push({

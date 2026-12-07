@@ -9,6 +9,7 @@ import {
 } from "../components/ParentPageShell";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
 
 type Child = {
   id: string;
@@ -68,7 +69,7 @@ function ChildrenPageInner() {
         .eq("parent_id", user.id);
 
     if (linkError) {
-      setError(linkError.message);
+      setError(friendlyError(linkError));
       setLoading(false);
       return;
     }
@@ -89,7 +90,7 @@ function ChildrenPageInner() {
       .in("id", childIds);
 
     if (childError) {
-      setError(childError.message);
+      setError(friendlyError(childError));
     } else {
       setChildren(data || []);
     }
@@ -114,7 +115,7 @@ function ChildrenPageInner() {
 
     setJoinBusy(false);
     if (error) {
-      setJoinError(error.message);
+      setJoinError(friendlyError(error));
       return;
     }
     setJoinSuccess(

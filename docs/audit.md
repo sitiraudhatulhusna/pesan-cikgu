@@ -1,3 +1,5 @@
+> **⚠️ Dokumen lama (4 Dis 2026).** Kebanyakan isu di bawah sudah dibetulkan (auth Supabase, gate peranan, log keluar, flow cikgu/ibu bapa). Rujuk `README.md` dan `supabase/migrations/012_hackathon_fixes.sql` untuk status terkini.
+
 # Pesan Cikgu — Integration Audit
 
 Date: 2026-12-04 · Branch audited: `master` (merge of feature/admin, feature/webhome, feature/teacher-portal, feature/parent-portal) · Build: ✅ clean · Lint: ❌ 1 error, 3 warnings · TypeScript: ✅ clean

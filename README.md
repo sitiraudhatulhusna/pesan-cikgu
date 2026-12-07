@@ -1,61 +1,97 @@
 # Pesan Cikgu
 
-School–parent communication platform for Malaysian primary schools (hackathon prototype).
+Platform komunikasi sekolah–ibu bapa untuk sekolah rendah Malaysia (prototaip hackathon).
+Cikgu hantar pesanan, kerja rumah, senarai barang dan borang kebenaran; ibu bapa
+nampak semuanya dalam satu tempat — termasuk **"Beg untuk esok"**.
 
-Stack: **Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · mock auth (localStorage)**.
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 ·
+Supabase (Auth, Postgres, Row Level Security)
 
-## Getting Started
+## Mula
 
 ```bash
 npm install
+cp .env.example .env.local   # atau cipta sendiri, lihat di bawah
 npm run dev
 ```
 
-Open http://localhost:3000.
+Buka http://localhost:3000.
 
-## WebHome module (landing + auth)
-
-- `/` — landing page (BM default, BM/EN toggle in header & modal)
-- `/login`, `/daftar` — same auth modal, reachable as routes
-- `/parent`, `/teacher`, `/admin` — **placeholders only** (route-guarded)
-
-### Demo accounts
-
-| Role | Email |
-|---|---|
-| Parent (Puan Aminah) | `aminah.yusof@gmail.com` |
-| Teacher (Cikgu Nurul) | `nurul.huda@moe-dl.edu.my` |
-
-Use the "Log masuk demo" buttons in the login modal to prefill them.
-
-### Demo OTP
-
-The mock auth logs the generated 6-digit code to the browser console and shows it in a
-dev-only toast. The code **`482915`** always works (or use the dashed "Isi kod demo" button).
-OTP expires after 5 minutes; max 5 wrong attempts.
-
-### Demo data
-
-- School: SK Taman Ceria, Kuala Lumpur — code `SKTC2026`
-- Child link codes: `SKTC-1A-024` → Abu Bakar, 1 Arif · `SKTC-4B-011` → Siti Aisyah, 4 Bestari
-
-### Plugging in the real backend (Supabase / Firebase email OTP)
-
-All auth logic lives in **`src/services/auth.ts`** behind a single service object
-(`sendOtp / verifyOtp / register / login / getSession / logout`). Swap the mock
-implementation for Supabase (`supabase.auth.signInWithOtp({ email })` +
-`verifyOtp`) or Firebase (`sendSignInLinkToEmail`) without touching any UI code.
-Session state is exposed to the portals via the `AuthProvider` / `useAuth()` hook
-(`src/services/AuthProvider.tsx`). Supabase client stubs already exist in `lib/supabase/`.
-
-### Structure
+`.env.local` (jangan commit — sudah dalam `.gitignore`):
 
 ```
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon / publishable key>
+```
+
+Kedua-dua nilai ada di Supabase Dashboard → Project Settings → API.
+
+## Portal
+
+| Laluan | Untuk | Isi |
+|---|---|---|
+| `/` | semua | Landing page (BM/EN) + modal daftar / log masuk |
+| `/teacher` | cikgu | Papan pemuka, Pesanan Saya, Cipta pesanan, Kelas Saya, Tugasan Mengajar |
+| `/parent` | ibu bapa | Papan pemuka, Anak Saya, Beg Esok, Mesej, Kalendar, Borang Kebenaran |
+| `/admin` | admin | Statistik sekolah, kelas, notis seluruh sekolah |
+
+Setiap portal dilindungi di server (`requireRole` dalam `lib/auth/gate.ts`), dan
+semua data dilindungi oleh RLS dalam Supabase.
+
+## Akaun & peranan
+
+- **Daftar** guna e-mel + kata laluan; Supabase hantar kod 6 digit untuk sahkan e-mel.
+- **Cikgu** mesti guna e-mel `@moe-dl.edu.my` (atau e-mel dalam `teacher_email_allowlist`).
+- **Admin** ditetapkan secara manual dalam SQL:
+  ```sql
+  update public.profiles set role = 'admin'
+  where id = (select id from auth.users where email = 'admin@contoh.com');
+  ```
+
+## Aliran utama (untuk demo)
+
+1. Cikgu daftar → **Kelas Saya → + Cipta kelas** → dapat **kod kelas 6 aksara**
+   (butang WhatsApp untuk kongsi). Cikgu subjek tetapkan subjek × kelas di
+   **Tugasan Mengajar**.
+2. Ibu bapa daftar → **Anak Saya → + Tambah anak** dengan kod kelas
+   (atau buka pautan `/parent/children?kod=XXXXXX`).
+3. Cikgu **Cipta pesanan** (kategori, tarikh akhir, senarai barang, borang kebenaran).
+4. Ibu bapa nampak pesanan di **Mesej**, barang di **Beg Esok**, borang di
+   **Borang Kebenaran**, dan tarikh di **Kalendar**. Tekan **Dah baca** untuk setiap anak.
+5. Cikgu nampak kiraan dibaca, tekan **Ingatkan** untuk yang belum baca, dan
+   lihat jawapan borang.
+6. Admin hantar **notis seluruh sekolah** → semua ibu bapa nampak.
+
+## Pangkalan data
+
+Migration dalam `supabase/migrations/` — jalankan **mengikut nombor** dalam
+Supabase SQL Editor (semua idempotent). Projek live sudah ada 001–012.
+
+| Fail | Isi |
+|---|---|
+| 001–006 | Skema utama, RLS, kod kelas, `join_class()` |
+| 007 | Peringatan admin (`class_reminders`) |
+| 008–009 | Kalendar, edit/padam pesanan |
+| 010 | Had e-mel cikgu (@moe-dl.edu.my) |
+| 011 | Tahun persekolahan, subjek, tugasan guru kelas & guru subjek |
+| 012 | Pembetulan keselamatan & pepijat (lihat komen dalam fail) |
+
+`supabase/dev-seed.sql` ialah data ujian — **jangan** jalankan pada projek production.
+
+## Struktur
+
+```
+app/            # laluan Next.js: /, /teacher, /parent, /admin, /auth/callback
+components/     # komponen kongsi (BrandMark, LogoutButton)
+lib/
+  auth/gate.ts  # requireRole() — semakan peranan di server
+  supabase/     # klien Supabase (server + browser)
+  teacher/      # lapisan data portal cikgu
+  i18n/         # teks BM/EN
+  date.ts       # tarikh waktu Malaysia (jangan guna toISOString untuk "hari ini")
+  errors.ts     # friendlyError(): ralat Supabase → mesej BM
 src/
-  components/landing/   # header, hero, sections, footer
-  components/auth/      # AuthModal (role → details → OTP → success), OTP input, modal shell
-  services/             # auth.ts (swap for real backend), AuthProvider.tsx (useAuth)
-  mock/                 # demo school / children / accounts
-  i18n/                 # bm.ts (default), en.ts, LanguageProvider
-  routes/               # guards + portal placeholders
+  components/   # landing page + modal auth
+  services/     # auth.ts (Supabase Auth), AuthProvider (useAuth)
+supabase/migrations/
 ```

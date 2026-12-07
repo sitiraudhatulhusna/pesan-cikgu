@@ -8,6 +8,8 @@ import {
 } from "../components/ParentPageShell";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
+import { malaysiaDate } from "@/lib/date";
 
 interface BagItem {
   id: string;
@@ -39,10 +41,9 @@ export default function BagPage() {
         return;
       }
 
-      // Tomorrow's date (local, yyyy-mm-dd).
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const forDate = tomorrow.toISOString().slice(0, 10);
+      // Tomorrow in Malaysia time (toISOString() is UTC and gave TODAY's
+      // date between midnight and 8 am).
+      const forDate = malaysiaDate(1);
 
       // This parent's child ids, then their bag items for tomorrow.
       const { data: links } = await supabase
@@ -59,16 +60,35 @@ export default function BagPage() {
 
       const { data, error } = await supabase
         .from("bag_items")
-        .select("id, label, for_date, is_packed, child_id, children(full_name)")
+        .select(
+          "id, label, for_date, is_packed, child_id, source_message_id, children(full_name)",
+        )
         .in("child_id", childIds)
         .eq("for_date", forDate)
         .order("label");
 
       if (error) {
-        setError(error.message);
-      } else {
-        setItems((data as unknown as BagItem[]) ?? []);
+        setError(friendlyError(error));
+        setLoading(false);
+        return;
       }
+
+      // Hide items whose teacher message was deleted (soft delete keeps the
+      // bag rows in the database).
+      const rows = (data as unknown as (BagItem & { source_message_id: string | null })[]) ?? [];
+      const sourceIds = [
+        ...new Set(rows.map((r) => r.source_message_id).filter((id): id is string => !!id)),
+      ];
+      let liveIds = new Set<string>();
+      if (sourceIds.length > 0) {
+        const { data: live } = await supabase
+          .from("messages")
+          .select("id")
+          .in("id", sourceIds)
+          .is("deleted_at", null);
+        liveIds = new Set((live ?? []).map((m) => m.id as string));
+      }
+      setItems(rows.filter((r) => !r.source_message_id || liveIds.has(r.source_message_id)));
       setLoading(false);
     }
 
@@ -88,7 +108,7 @@ export default function BagPage() {
       setItems((prev) =>
         prev.map((i) => (i.id === item.id ? { ...i, is_packed: !next } : i))
       );
-      setError(error.message);
+      setError(friendlyError(error));
     }
   }
 

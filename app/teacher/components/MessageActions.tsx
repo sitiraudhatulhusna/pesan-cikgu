@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "./Icon";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { friendlyError } from "@/lib/errors";
 
 /**
  * Edit + Padam actions for a message the teacher sent (or admin owns).
@@ -80,7 +81,7 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
     });
     setBusy(false);
     if (rpcError) {
-      setError(rpcError.message);
+      setError(friendlyError(rpcError));
       return;
     }
     setConfirming(false);
