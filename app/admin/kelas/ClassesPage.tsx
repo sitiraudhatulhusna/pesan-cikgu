@@ -208,7 +208,7 @@ export function ClassesPage({
               </span>
               <button
                 onClick={() => copyInviteLink(inv)}
-                className="h-9 rounded-xl bg-white px-3 text-xs font-black text-[#1D4ED8] shadow-[0_2px_0_#DCE7FF]"
+                className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#1D4ED8] shadow-[0_2px_0_#DCE7FF]"
               >
                 Salin pautan jemputan
               </button>

@@ -221,7 +221,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                   </span>
                   <button
                     onClick={() => remind(c)}
-                    className={`h-9 rounded-[10px] px-3 text-[13px] font-black transition active:scale-[0.98] ${
+                    className={`h-11 rounded-[10px] px-3 text-[13px] font-black transition active:scale-[0.98] ${
                       reminded[c.id]
                         ? "border-2 border-[#A7E3C3] bg-[#E2F7EA] text-[#047857]"
                         : "border-2 border-[#1F2937] bg-[#1F2937] text-white"

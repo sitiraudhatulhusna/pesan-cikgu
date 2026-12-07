@@ -109,8 +109,8 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       style={{ fontFamily: "var(--font-nunito), system-ui, sans-serif" }}
     >
       <NoticesProvider>
-      {/* Top bar on phones: brand, tabs, portal links stacked as top rows */}
-      <header className="flex flex-col gap-2 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-3 md:hidden">
+      {/* Top bar on phones/tablets: brand, tabs, log out stacked as rows */}
+      <header className="flex flex-col gap-2 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-3 lg:hidden">
         <div className="flex items-center gap-2.5">
           <Logo />
           <Brand name={admin.full_name} />
@@ -124,7 +124,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Side menu on desktop */}
-      <aside className="hidden w-[248px] shrink-0 flex-col gap-1.5 border-r-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-6 md:flex">
+      <aside className="hidden w-[248px] shrink-0 flex-col gap-1.5 border-r-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-6 lg:flex">
         <div className="flex items-center gap-2.5 px-2 pb-4">
           <Logo />
           <Brand name={admin.full_name} />
@@ -135,8 +135,8 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         <PortalLinks />
       </aside>
 
-      <main className="min-w-0 flex-1 px-5 pb-10 pt-7 md:px-8">
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-[22px]">{children}</div>
+      <main className="min-w-0 flex-1 px-4 pb-10 pt-6 md:px-7 md:pb-10">
+        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-5">{children}</div>
       </main>
       </NoticesProvider>
     </div>
