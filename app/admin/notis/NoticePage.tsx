@@ -6,17 +6,15 @@ import { useNotices } from "../NoticesContext";
 import type { Message, MessageCategory, MessagePriority } from "@/lib/types";
 
 const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; active: string }[] = [
-  { key: "Announcement", priority: "normal", label: "Pengumuman", active: "bg-[#E6EFFF] text-[#1D4ED8] border-[#1D4ED8]" },
+  { key: "Announcement", priority: "normal", label: "Cuti", active: "bg-[#E6EFFF] text-[#1D4ED8] border-[#1D4ED8]" },
   { key: "Event", priority: "normal", label: "Acara", active: "bg-[#E2F7EA] text-[#047857] border-[#047857]" },
   { key: "Announcement", priority: "urgent", label: "Kecemasan", active: "bg-[#FFE4DE] text-[#B42318] border-[#B42318]" },
 ];
 
 export function NoticePage() {
   const [selected, setSelected] = useState(KINDS[0]);
-  const [title, setTitle] = useState("Cuti Peristiwa: Isnin, 7 Disember");
-  const [body, setBody] = useState(
-    "Sekolah ditutup pada Isnin, 7 Disember. Kelas bersambung pada Selasa, 8 Disember."
-  );
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
   const [sent, setSent] = useState(false);
   const [lastTitle, setLastTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -163,8 +161,7 @@ export function NoticePage() {
               <path d="M12 3l10 18H2z" />
               <path d="M12 10v5M12 18v.5" />
             </svg>
-            Notis kecemasan dihantar serta-merta, berbunyi walaupun telefon dalam mod senyap,
-            dan dipin di atas feed.
+            Notis kecemasan dipin di atas senarai pesanan setiap ibu bapa dengan label merah.
           </div>
         )}
 
