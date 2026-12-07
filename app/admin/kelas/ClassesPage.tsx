@@ -26,10 +26,16 @@ export function ClassesPage({
   classes,
   invites,
   profiles,
+  parentCount,
+  parentsJoined,
 }: {
   classes: AdminClassRow[];
   invites: InviteRow[];
   profiles: ProfileBrief[];
+  /** All parent accounts (role='parent'), shared definition with the dashboard. */
+  parentCount: number;
+  /** Parents linked to at least one class via parent_children. */
+  parentsJoined: number;
 }) {
   const supabase = createClient();
   const [q, setQ] = useState("");
@@ -101,7 +107,13 @@ export function ClassesPage({
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
             {classes.length} kelas · {teacherCount} cikgu ·{" "}
-            {classes.reduce((a, c) => a + c.parents, 0)} ibu bapa dalam kelas
+            {parentsJoined} ibu bapa dalam kelas
+            {parentCount > parentsJoined && (
+              <span className="font-bold text-[#8A4B08]">
+                {" "}
+                · {parentCount - parentsJoined} akaun belum sertai kelas
+              </span>
+            )}
           </div>
           <h1 className="mt-0.5 font-heading text-3xl font-black">Kelas &amp; akaun</h1>
         </div>
