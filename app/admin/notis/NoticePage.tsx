@@ -19,11 +19,24 @@ export function NoticePage() {
   const [lastTitle, setLastTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [dateError, setDateError] = useState<string | null>(null);
   const { addNotice } = useNotices();
 
   const isEmergency = selected.priority === "urgent";
 
   async function send() {
+    // Tarikh is required: the parent calendar needs a day to place the notice.
+    if (!startDate) {
+      setDateError("Sila pilih tarikh notis.");
+      return;
+    }
+    if (endDate && endDate < startDate) {
+      setDateError("Tarikh tamat mesti sama atau selepas tarikh mula.");
+      return;
+    }
+    setDateError(null);
     setBusy(true);
     const finalTitle = title.trim() || "Notis sekolah";
     const supabase = createClient();
@@ -35,6 +48,8 @@ export function NoticePage() {
         title: finalTitle,
         body,
         audience: "sekolah",
+        deadline: startDate,
+        end_date: endDate || null,
       })
       .select("id")
       .single();
@@ -65,6 +80,9 @@ export function NoticePage() {
     setSent(false);
     setTitle("");
     setBody("");
+    setStartDate("");
+    setEndDate("");
+    setDateError(null);
   }
 
   if (sent) {
@@ -154,6 +172,34 @@ export function NoticePage() {
             className="resize-y rounded-2xl border-2 border-[#E2E5EC] p-3 px-3.5 text-[15px] font-semibold leading-[1.5] text-[#1F2937] outline-none"
           />
         </label>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-[15px] font-black">
+            Tarikh <span className="text-[13px] font-bold text-[#B42318]">(wajib)</span>
+            <input
+              type="date"
+              required
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] px-3.5 text-base font-bold text-[#1F2937] outline-none"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-[15px] font-black">
+            Tarikh tamat
+            <span className="text-[13px] font-bold text-[#5B6475]">
+              (pilihan — untuk acara berbilang hari seperti cuti)
+            </span>
+            <input
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] px-3.5 text-base font-bold text-[#1F2937] outline-none"
+            />
+          </label>
+        </div>
+        {dateError && <p className="m-0 text-sm font-bold text-[#B42318]">{dateError}</p>}
 
         {isEmergency && (
           <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFE4DE] p-3 px-3.5 text-sm font-extrabold text-[#B42318]">
