@@ -328,7 +328,14 @@ export default function ParentDashboardPage() {
                   <li key={m.id} className="rounded-xl bg-[#F8F7FB] px-4 py-3">
                     <p className="m-0 text-sm font-extrabold text-[#1F2937]">{m.title}</p>
                     <p className="m-0 mt-1 text-xs font-bold text-[#6B6480]">
-                      {m.audience === "sekolah" ? "Sekolah" : "Kelas"} ·{" "}
+                      {m.audience === "sekolah"
+                        ? isMalay
+                          ? "Sekolah"
+                          : "School"
+                        : isMalay
+                          ? "Kelas"
+                          : "Class"}{" "}
+                      ·{" "}
                       {m.created_at.slice(0, 10)}
                     </p>
                   </li>

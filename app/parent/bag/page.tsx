@@ -63,7 +63,7 @@ export default function BagPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setError("Sila log masuk.");
+        setError(isMalay ? "Sila log masuk." : "Please log in.");
         setLoading(false);
         return;
       }
@@ -173,7 +173,7 @@ export default function BagPage() {
       </p>
 
       {loading ? (
-        <p className="p-5 text-sm text-gray-500">Sedang memuatkan…</p>
+        <p className="p-5 text-sm text-gray-500">{isMalay ? "Sedang memuatkan…" : "Loading…"}</p>
       ) : error ? (
         <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">{error}</p>
       ) : kids.length === 0 ? (

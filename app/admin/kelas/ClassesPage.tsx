@@ -93,10 +93,17 @@ export function ClassesPage({
   }
 
   async function copyInviteLink(inv: InviteRow) {
+    const url = `${window.location.origin}/`;
     const msg =
       inv.role === "teacher"
-        ? `Anda dijemput menjadi cikgu di Pesan Cikgu. Daftar di ${window.location.origin}/ dengan e-mel ${inv.email}.`
-        : `Anda dijemput menjadi ibu bapa di Pesan Cikgu. Daftar di ${window.location.origin}/ dengan e-mel ${inv.email}.`;
+        ? L(
+            `Anda dijemput menjadi cikgu di Pesan Cikgu. Daftar di ${url} dengan e-mel ${inv.email}.`,
+            `You are invited to join Pesan Cikgu as a teacher. Sign up at ${url} with ${inv.email}.`,
+          )
+        : L(
+            `Anda dijemput menjadi ibu bapa di Pesan Cikgu. Daftar di ${url} dengan e-mel ${inv.email}.`,
+            `You are invited to join Pesan Cikgu as a parent. Sign up at ${url} with ${inv.email}.`,
+          );
     try {
       await navigator.clipboard.writeText(msg);
       say(t("adminInviteCopied"));
@@ -294,7 +301,7 @@ function AddAccountModal({
         aria-modal="true"
         aria-label={L("Tambah akaun", "Add account")}
       >
-        <h2 className="m-0 font-heading text-[22px] font-black">Tambah akaun</h2>
+        <h2 className="m-0 font-heading text-[22px] font-black">{L("Tambah akaun", "Add account")}</h2>
 
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-black">{t("adminRole")}</span>
@@ -322,7 +329,7 @@ function AddAccountModal({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@contoh.com"
+            placeholder={L("nama@contoh.com", "name@example.com")}
             className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] px-3.5 text-base font-bold text-[#1F2937] outline-none"
           />
         </label>

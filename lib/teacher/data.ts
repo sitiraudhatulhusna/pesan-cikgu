@@ -301,7 +301,8 @@ export async function getWeeklySummary(): Promise<WeeklySummary> {
   const answered = new Set(responses.map((r) => `${r.form_id}:${r.child_name}`)).size;
 
   return {
-    formsSigned: forms.length ? `${answered} jawapan · ${forms.length} borang` : "—",
+    // "answered|forms" — WeeklySummaryBody formats it in BM / EN.
+    formsSigned: forms.length ? `${answered}|${forms.length}` : "—",
     bagReady: bagTotal ? `${bagPacked}/${bagTotal} item` : "—",
     remindersSent: String(reminderCount ?? 0),
   };

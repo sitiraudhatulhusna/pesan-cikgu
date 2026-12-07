@@ -191,7 +191,9 @@ export function MessageForm({
             created_by: user.id,
           });
         if (formError) {
-          setError(`Mesej dihantar tetapi borang gagal: ${formError.message}`);
+          setError(
+            `${L("Mesej dihantar tetapi borang gagal", "Message sent but the consent form failed")}: ${friendlyError(formError)}`,
+          );
           setBusy(false);
           return;
         }
@@ -220,7 +222,7 @@ export function MessageForm({
             .insert(rows);
           if (bagError) {
             setError(
-              `Mesej dihantar tetapi senarai beg gagal: ${bagError.message}`,
+              `${L("Mesej dihantar tetapi senarai beg gagal", "Message sent but the bag list failed")}: ${friendlyError(bagError)}`,
             );
             setBusy(false);
             return;

@@ -10,6 +10,7 @@ import { LogoutButton } from "@/components/LogoutButton";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 import { childColor } from "@/lib/childColors";
+import { useL } from "@/lib/i18n/useL";
 
 interface SidebarChild {
   id: string;
@@ -29,6 +30,7 @@ const NAV = [
 export function ParentSidebar() {
     const pathname = usePathname();
     const { t } = useLanguage();
+    const L = useL();
     const supabase = createClient();
     const [kids, setKids] = useState<SidebarChild[] | undefined>(undefined);
     const [parentName, setParentName] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function ParentSidebar() {
                         Pesan Cikgu
                     </span>
                     <span className="text-xs font-extrabold text-[#5B6475]">
-                        Portal ibu bapa
+                        {L("Portal ibu bapa", "Parent portal")}
                     </span>
                 </span>
             </Link>
@@ -133,10 +135,10 @@ export function ParentSidebar() {
                     {t("childSection")}
                 </span>
                 {kids === undefined ? (
-                    <span className="text-xs font-bold text-[#5B3A99]">Sedang memuat…</span>
+                    <span className="text-xs font-bold text-[#5B3A99]">{L("Sedang memuat…", "Loading…")}</span>
                 ) : kids.length === 0 ? (
                     <span className="text-xs font-bold text-[#5B3A99]">
-                        Belum ada anak didaftarkan.
+                        {L("Belum ada anak didaftarkan.", "No children registered yet.")}
                     </span>
                 ) : (
                     kids.map((k, i) => (
@@ -152,7 +154,7 @@ export function ParentSidebar() {
                                     {k.full_name}
                                 </span>
                                 <span className="text-[13px] font-extrabold text-[#5B3A99]">
-                                    {k.class_name ?? "Tiada kelas"}
+                                    {k.class_name ?? L("Tiada kelas", "No class")}
                                 </span>
                             </span>
                         </span>
@@ -163,7 +165,9 @@ export function ParentSidebar() {
             {/* Parent information + logout */}
             <div className="mt-4 flex flex-col gap-2 px-2 lg:mt-auto">
                 <span className="text-xs font-black text-[#5B6475]">
-                    {parentName ? `${parentName} · Portal Ibu Bapa` : "Portal Ibu Bapa"}
+                    {parentName
+                        ? `${parentName} · ${L("Portal Ibu Bapa", "Parent Portal")}`
+                        : L("Portal Ibu Bapa", "Parent Portal")}
                 </span>
                 <LogoutButton
                     className="flex h-10 items-center justify-center rounded-xl bg-[#EAF2FF] px-3.5 text-sm font-extrabold text-[#1D4ED8]"

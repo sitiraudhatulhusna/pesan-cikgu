@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useL } from "@/lib/i18n/useL";
 
 export function ParentPageShell({
   title,
@@ -14,7 +17,7 @@ export function ParentPageShell({
       <div className="mx-auto w-full max-w-[1120px]">
         <div className="mb-8">
           <p className="text-sm font-extrabold text-[#6D28D9]">
-            PESAN CIKGU · PORTAL IBU BAPA
+            <PortalLabel />
           </p>
           <h1 className="pp-heading mt-2 text-3xl font-extrabold">
             {title}
@@ -50,4 +53,10 @@ export function EmptyState({ text }: { text: string }) {
       <p className="font-bold text-[#5B6475]">{text}</p>
     </div>
   );
+}
+
+/** "PESAN CIKGU · PORTAL IBU BAPA" / "PESAN CIKGU · PARENT PORTAL". */
+function PortalLabel() {
+  const L = useL();
+  return <>PESAN CIKGU · {L("PORTAL IBU BAPA", "PARENT PORTAL")}</>;
 }

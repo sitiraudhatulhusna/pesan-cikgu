@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
 import { ParentPageShell } from "../components/ParentPageShell";
+import { useL } from "@/lib/i18n/useL";
 
 /**
  * Parent calendar: month grid (desktop) / agenda list (phones).
@@ -79,6 +80,11 @@ function kindOf(category: string | null, audience: string): CalEvent["kind"] {
 
 export default function CalendarPage() {
   const { t } = useLanguage();
+  const L = useL();
+  // Source / sender are stored as BM tokens; shown in the selected language.
+  const srcText = (s: string) =>
+    s === "SEKOLAH" ? L("SEKOLAH", "SCHOOL") : s === "KELAS" ? L("KELAS", "CLASS") : s;
+  const senderText = (s: string) => (s === "Cikgu" ? L("Cikgu", "Teacher") : s);
   const supabase = createClient();
 
   const [children, setChildren] = useState<CalChild[] | null>(null);
@@ -314,7 +320,7 @@ export default function CalendarPage() {
       {/* Filters + month header */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <select
-          aria-label="Anak"
+          aria-label={L("Anak", "Child")}
           value={selectedChild}
           onChange={(e) => setSelectedChild(e.target.value)}
           className="h-[50px] rounded-2xl border-2 border-[#E2E5EC] bg-white px-3.5 text-[15px] font-bold text-[#1F2937] outline-none"
@@ -335,14 +341,14 @@ export default function CalendarPage() {
           <div className="flex gap-1.5">
             <button
               onClick={() => shiftMonth(-1)}
-              aria-label="Bulan sebelum"
+              aria-label={L("Bulan sebelum", "Previous month")}
               className="flex h-[44px] w-[44px] items-center justify-center rounded-2xl border-2 border-[#E2E5EC] bg-white text-lg font-black text-[#1F2937] active:scale-[0.98]"
             >
               ‹
             </button>
             <button
               onClick={() => shiftMonth(1)}
-              aria-label="Bulan berikut"
+              aria-label={L("Bulan berikut", "Next month")}
               className="flex h-[44px] w-[44px] items-center justify-center rounded-2xl border-2 border-[#E2E5EC] bg-white text-lg font-black text-[#1F2937] active:scale-[0.98]"
             >
               ›
@@ -459,7 +465,7 @@ export default function CalendarPage() {
                         className={`rounded-xl px-3 py-2 text-left active:scale-[0.98] ${KIND_STYLE[ev.kind].card}`}
                       >
                         <span className="block text-[10px] font-black uppercase tracking-wide opacity-70">
-                          {ev.source}
+                          {srcText(ev.source)}
                           {ev.time ? ` · ${ev.time}` : ""}
                         </span>
                         <span className="block text-[14px] font-black">{ev.title}</span>
@@ -508,12 +514,12 @@ export default function CalendarPage() {
           >
             <div className="flex items-start justify-between gap-3">
               <span className={`rounded-xl px-3 py-1.5 text-[13px] font-black ${KIND_STYLE[selected.kind].card}`}>
-                {selected.source}
+                {srcText(selected.source)}
                 {selected.time ? ` · ${selected.time}` : ""}
               </span>
               <button
                 onClick={() => setSelected(null)}
-                aria-label="Tutup"
+                aria-label={L("Tutup", "Close")}
                 className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-xl font-extrabold text-[#5B6475] hover:bg-[#F1F2F6]"
               >
                 ×
@@ -534,7 +540,7 @@ export default function CalendarPage() {
               </div>
               <div className="flex gap-2">
                 <dt className="text-[#5B6475]">{t("calDetailSender")}:</dt>
-                <dd>{selected.sender}</dd>
+                <dd>{senderText(selected.sender)}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="text-[#5B6475]">{t("calDetailDate")}:</dt>

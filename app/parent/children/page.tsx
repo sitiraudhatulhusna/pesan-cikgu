@@ -394,7 +394,7 @@ function ChildrenPageInner() {
 }
 export default function ChildrenPage() {
   return (
-    <Suspense fallback={<p className="p-5 text-sm font-bold text-[#5B6475]">Sedang memuat…</p>}>
+    <Suspense fallback={<p className="p-5 text-sm font-bold text-[#5B6475]">Sedang memuat… · Loading…</p>}>
       <ChildrenPageInner />
     </Suspense>
   );

@@ -66,7 +66,7 @@ export default function MessagesPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setError("Sila log masuk.");
+        setError(language === "ms" ? "Sila log masuk." : "Please log in.");
         setLoading(false);
         return;
       }
@@ -303,7 +303,7 @@ export default function MessagesPage() {
         )}
         <ParentCard title={t("inbox")}>
           {loading ? (
-            <p className="text-sm text-gray-500">Sedang memuatkan…</p>
+            <p className="text-sm text-gray-500">{language === "ms" ? "Sedang memuatkan…" : "Loading…"}</p>
           ) : error ? (
             <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">{error}</p>
           ) : messages.length === 0 ? (
@@ -327,7 +327,7 @@ export default function MessagesPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     {isEmergency && (
                       <span className="rounded-full bg-[#B42318] px-2 py-0.5 text-[11px] font-black text-white">
-                        KECEMASAN
+                        {language === "ms" ? "KECEMASAN" : "EMERGENCY"}
                       </span>
                     )}
                     {isReminded && (
@@ -353,14 +353,16 @@ export default function MessagesPage() {
                     )}
                     {m.deadline && (
                       <span className="text-xs font-bold text-[#64748B]">
-                        Tarikh akhir: {m.deadline}
+                        {language === "ms" ? "Tarikh akhir" : "Due"}: {m.deadline}
                       </span>
                     )}
                   </div>
                   {/* Which child(ren) this message is for */}
                   {children.length > 1 && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-black text-[#6B6480]">UNTUK:</span>
+                      <span className="text-[11px] font-black text-[#6B6480]">
+                        {language === "ms" ? "UNTUK:" : "FOR:"}
+                      </span>
                       {m.audience === "sekolah" ? (
                         <span className="rounded-full bg-[#F3F5F9] px-2 py-0.5 text-[11px] font-black text-[#475066]">
                           {language === "ms" ? "Semua anak (notis sekolah)" : "All children (school notice)"}
@@ -387,7 +389,7 @@ export default function MessagesPage() {
                   {readIds.has(m.id) ? (
                     <span className="flex flex-wrap items-center gap-2 self-start">
                       <span className="rounded-xl bg-[#E2F7EA] px-4 py-2 text-xs font-black text-[#047857]">
-                        ✓ Dah baca
+                        ✓ {language === "ms" ? "Dah baca" : "Read"}
                       </span>
                       {m.updated_at &&
                         m.updated_at > (readAtMap.get(m.id) ?? "") && (
@@ -413,7 +415,7 @@ export default function MessagesPage() {
                             className="rounded-xl px-4 py-2 text-xs font-black text-white transition hover:opacity-90"
                             style={{ background: colorOf(child.id).dot }}
                           >
-                            Dah baca · {shortName(child.full_name)}
+                            {language === "ms" ? "Dah baca" : "Mark read"} · {shortName(child.full_name)}
                           </button>
                         ),
                       )}

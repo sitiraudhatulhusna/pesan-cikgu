@@ -5,9 +5,11 @@ import { createClient } from "@/lib/supabase/client";
 import type { MyClass } from "@/lib/teacher/data";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { friendlyError } from "@/lib/errors";
+import { useL } from "@/lib/i18n/useL";
 
 export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) {
   const { t } = useLanguage();
+  const L = useL();
   const supabase = createClient();
   const [classes, setClasses] = useState<MyClass[]>(initialClasses);
   const [open, setOpen] = useState(false);
@@ -66,7 +68,10 @@ export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) 
 
   function whatsappShare(cls: MyClass) {
     const link = `${window.location.origin}/parent/children?kod=${cls.join_code}`;
-    const msg = `Assalamualaikum. Sila daftar anak anda ke ${cls.name} di Pesan Cikgu. Kod kelas: ${cls.join_code}. Pautan: ${link}`;
+    const msg = L(
+      `Assalamualaikum. Sila daftar anak anda ke ${cls.name} di Pesan Cikgu. Kod kelas: ${cls.join_code}. Pautan: ${link}`,
+      `Hello! Please register your child to ${cls.name} on Pesan Cikgu. Class code: ${cls.join_code}. Link: ${link}`,
+    );
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
   }
 

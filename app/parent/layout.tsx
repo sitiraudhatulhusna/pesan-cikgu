@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 function Gate() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white">
-      <p className="text-sm font-extrabold text-[#5B6475]">Sedang memuat…</p>
+      <p className="text-sm font-extrabold text-[#5B6475]">Sedang memuat… · Loading…</p>
     </div>
   );
 }

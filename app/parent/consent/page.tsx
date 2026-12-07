@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
 import { friendlyError } from "@/lib/errors";
 import { childColor } from "@/lib/childColors";
+import { useL } from "@/lib/i18n/useL";
 
 interface ConsentForm {
   id: string;
@@ -33,6 +34,7 @@ interface ResponseRow {
 
 export default function ConsentPage() {
   const { t } = useLanguage();
+  const L = useL();
   const supabase = createClient();
   const [forms, setForms] = useState<ConsentForm[]>([]);
   const [children, setChildren] = useState<ChildRow[]>([]);
@@ -56,7 +58,7 @@ export default function ConsentPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setError("Sila log masuk.");
+        setError(L("Sila log masuk.", "Please log in."));
         setLoading(false);
         return;
       }
@@ -200,7 +202,7 @@ export default function ConsentPage() {
       <div className="mt-5">
         <ParentCard title={t("formsList")}>
           {loading ? (
-            <p className="text-sm text-gray-500">Sedang memuatkan…</p>
+            <p className="text-sm text-gray-500">{L("Sedang memuatkan…", "Loading…")}</p>
           ) : error ? (
             <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">{error}</p>
           ) : forms.length === 0 ? (
@@ -241,14 +243,16 @@ export default function ConsentPage() {
                                   : "text-[#B42318]"
                               }`}
                             >
-                              {resp}
+                              {resp === "Saya benarkan"
+                                ? L("Saya benarkan", "Consented")
+                                : L("Tidak benarkan", "Declined")}
                             </span>
                           ) : (
                             <button
                               onClick={() => setAnswering({ form, child })}
                               className="rounded-lg bg-[#6D28D9] px-3 py-1.5 text-xs font-black text-white hover:bg-[#5B21B6]"
                             >
-              Jawab
+                              {L("Jawab", "Answer")}
                             </button>
                           )}
                         </div>
@@ -277,11 +281,11 @@ export default function ConsentPage() {
               {answering.form.title}
             </h2>
             <p className="m-0 text-sm font-bold text-[#6B6480]">
-              Untuk: {answering.child.full_name}
+              {L("Untuk", "For")}: {answering.child.full_name}
             </p>
 
             <label className="flex flex-col gap-1.5 text-sm font-black">
-              Nama penuh
+              {L("Nama penuh", "Full name")}
               <input
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
@@ -289,7 +293,7 @@ export default function ConsentPage() {
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-black">
-              No. telefon
+              {L("No. telefon", "Phone number")}
               <input
                 value={parentPhone}
                 onChange={(e) => setParentPhone(e.target.value)}
@@ -297,11 +301,11 @@ export default function ConsentPage() {
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-black">
-              Tandatangan (nama penuh sebagai tandatangan)
+              {L("Tandatangan (nama penuh sebagai tandatangan)", "Signature (type your full name)")}
               <input
                 value={signaturePath}
                 onChange={(e) => setSignaturePath(e.target.value)}
-                placeholder="Taip nama penuh"
+                placeholder={L("Taip nama penuh", "Type your full name")}
                 className="h-11 rounded-xl border-2 border-[#E2E5EC] px-3 text-sm font-bold outline-none"
               />
             </label>
@@ -316,21 +320,21 @@ export default function ConsentPage() {
                 disabled={busyId !== null || parentName.trim() === ""}
                 className="h-12 flex-1 rounded-xl bg-[#047857] text-sm font-black text-white disabled:opacity-40"
               >
-                Saya benarkan
+                {L("Saya benarkan", "I consent")}
               </button>
               <button
                 onClick={() => submitResponse("Tidak benarkan")}
                 disabled={busyId !== null || parentName.trim() === ""}
                 className="h-12 flex-1 rounded-xl bg-[#B42318] text-sm font-black text-white disabled:opacity-40"
               >
-                Tidak benarkan
+                {L("Tidak benarkan", "I do not consent")}
               </button>
             </div>
             <button
               onClick={() => setAnswering(null)}
               className="h-10 rounded-xl border-2 border-[#ECEEF3] text-sm font-black text-[#374151]"
             >
-              Batal
+              {L("Batal", "Cancel")}
             </button>
           </div>
         </div>

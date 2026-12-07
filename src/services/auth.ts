@@ -33,29 +33,49 @@ export async function isTeacherEmailAllowed(email: string): Promise<boolean> {
   return Boolean(data);
 }
 
-/** Maps raw Supabase auth errors to clear Bahasa Melayu messages. */
+/**
+ * Maps raw Supabase auth errors to clear messages in the selected language
+ * (BM default; EN when <html lang="en">, kept in sync by LanguageProvider).
+ */
 export function authErrorMessage(err: unknown): string {
+  const en = typeof document !== "undefined" && document.documentElement.lang === "en";
+  const L = (ms: string, english: string) => (en ? english : ms);
   const msg =
     err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
   const m = msg.toLowerCase();
-  if (m.includes("invalid login credentials")) return "E-mel atau kata laluan salah.";
-  if (m.includes("email not confirmed")) return "E-mel anda belum disahkan.";
+  if (m.includes("invalid login credentials"))
+    return L("E-mel atau kata laluan salah.", "Wrong email or password.");
+  if (m.includes("email not confirmed"))
+    return L("E-mel anda belum disahkan.", "Your email has not been verified yet.");
   if (m.includes("over_request_rate_limit") || m.includes("too many requests"))
-    return "Terlalu banyak percubaan. Cuba lagi selepas beberapa minit.";
+    return L(
+      "Terlalu banyak percubaan. Cuba lagi selepas beberapa minit.",
+      "Too many attempts. Try again in a few minutes.",
+    );
   if (m.includes("user already registered") || m.includes("already been registered"))
-    return "E-mel ini sudah didaftarkan. Sila log masuk.";
-  if (m.includes("password should be at least") || m.includes("weak_password"))
-    return "Kata laluan mesti sekurang-kurangnya 8 aksara.";
-  if (m.includes("signup requires a valid password"))
-    return "Kata laluan mesti sekurang-kurangnya 8 aksara.";
+    return L("E-mel ini sudah didaftarkan. Sila log masuk.", "This email is already registered. Please log in.");
+  if (
+    m.includes("password should be at least") ||
+    m.includes("weak_password") ||
+    m.includes("signup requires a valid password")
+  )
+    return L("Kata laluan mesti sekurang-kurangnya 8 aksara.", "Password must be at least 8 characters.");
   if (m.includes("rate limit") || m.includes("email_rate_limit_exceeded"))
-    return "Terlalu banyak kod dihantar. Cuba lagi selepas beberapa minit.";
-  if (m.includes("invalid email")) return "E-mel tidak sah.";
+    return L(
+      "Terlalu banyak kod dihantar. Cuba lagi selepas beberapa minit.",
+      "Too many codes sent. Try again in a few minutes.",
+    );
+  if (m.includes("token has expired") || m.includes("otp_expired") || m.includes("invalid otp"))
+    return L("Kod tidak sah atau sudah tamat tempoh.", "The code is invalid or has expired.");
+  if (m.includes("invalid email")) return L("E-mel tidak sah.", "Invalid email.");
   if (
     m.includes("teacher_email_not_allowed") ||
     m.includes("database error saving new user")
   )
-    return "Hanya e-mel rasmi KPM (@moe-dl.edu.my) boleh didaftarkan sebagai cikgu.";
+    return L(
+      "Hanya e-mel rasmi KPM (@moe-dl.edu.my) boleh didaftarkan sebagai cikgu.",
+      "Only official MOE emails (@moe-dl.edu.my) can register as a teacher.",
+    );
   return msg;
 }
 

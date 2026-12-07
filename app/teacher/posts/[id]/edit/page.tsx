@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { MessageCategory, MessagePriority } from "@/lib/types";
 import { MessageForm } from "../../../components/MessageForm";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useL } from "@/lib/i18n/useL";
 
 /**
  * Edit pesanan — same form as Cipta pesanan, pre-filled from the message.
@@ -13,6 +14,7 @@ import { useLanguage } from "@/lib/i18n/LanguageProvider";
  */
 export default function EditMessagePage() {
   const { t } = useLanguage();
+  const L = useL();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const supabase = createClient();
@@ -47,7 +49,7 @@ export default function EditMessagePage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setState({ status: "error", message: "Sila log masuk." });
+        setState({ status: "error", message: L("Sila log masuk.", "Please log in.") });
         return;
       }
 
