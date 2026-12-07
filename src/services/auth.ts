@@ -3,11 +3,12 @@
 export type { Session } from "./session";
 
 /**
- * Supabase Auth (email OTP) wrapper.
- * The signup flow sends the chosen role (parent | teacher) as user metadata
- * with signInWithOtp so the `handle_new_user` trigger creates the matching
- * profiles row with the right role and full_name.
- * Replaces the old localStorage mock entirely.
+ * Supabase Auth wrapper — password sign-up + password login.
+ * Sign-up sends the chosen role (parent | teacher) as user metadata so the
+ * `handle_new_user` trigger creates the matching profiles row, then confirms
+ * the email with a 6-digit code (type 'signup').
+ * Login uses signInWithPassword; existing OTP-only accounts set their first
+ * password through the recovery flow (resetPasswordForEmail + type 'recovery').
  */
 
 export type { Role } from "./session";
@@ -17,49 +18,109 @@ export interface SignupMeta {
   full_name: string;
 }
 
-/** Sends a 6-digit login/signup code to the email (Supabase email OTP). */
-export async function sendOtp(
+/** Maps raw Supabase auth errors to clear Bahasa Melayu messages. */
+export function authErrorMessage(err: unknown): string {
+  const msg =
+    err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
+  const m = msg.toLowerCase();
+  if (m.includes("invalid login credentials")) return "E-mel atau kata laluan salah.";
+  if (m.includes("email not confirmed")) return "E-mel anda belum disahkan.";
+  if (m.includes("over_request_rate_limit") || m.includes("too many requests"))
+    return "Terlalu banyak percubaan. Cuba lagi selepas beberapa minit.";
+  if (m.includes("user already registered") || m.includes("already been registered"))
+    return "E-mel ini sudah didaftarkan. Sila log masuk.";
+  if (m.includes("password should be at least") || m.includes("weak_password"))
+    return "Kata laluan mesti sekurang-kurangnya 8 aksara.";
+  if (m.includes("signup requires a valid password"))
+    return "Kata laluan mesti sekurang-kurangnya 8 aksara.";
+  if (m.includes("rate limit") || m.includes("email_rate_limit_exceeded"))
+    return "Terlalu banyak kod dihantar. Cuba lagi selepas beberapa minit.";
+  if (m.includes("invalid email")) return "E-mel tidak sah.";
+  return msg;
+}
+
+/**
+ * Sign-up with password. Supabase then emails a 6-digit code (the
+ * "Confirm signup" template's {{ .Token }}) to verify the email.
+ */
+export async function signUp(
   email: string,
-  meta?: SignupMeta,
+  password: string,
+  meta: SignupMeta,
 ): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
-  const { error } = await supabase.auth.signInWithOtp({
+  const { error } = await supabase.auth.signUp({
     email,
+    password,
     options: {
-      // login never creates an account; signup carries the metadata the
-      // handle_new_user trigger needs (role + full_name).
-      shouldCreateUser: Boolean(meta),
-      ...(meta ? { data: { role: meta.role, full_name: meta.full_name } } : {}),
+      // The handle_new_user trigger needs role + full_name to create
+      // the profiles row with the right role.
+      data: { role: meta.role, full_name: meta.full_name },
     },
   });
   if (error) throw error;
 }
 
+/** Re-sends the signup confirmation code. */
+export async function resendSignupCode(email: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.auth.resend({ type: "signup", email });
+  if (error) throw error;
+}
+
+/** Login with email + password. */
+export async function signInWithPassword(
+  email: string,
+  password: string,
+): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+/** Sends the 6-digit recovery code (password reset). */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) throw error;
+}
+
 /**
- * Verifies the OTP code (6 digits). Returns the Supabase session.
- * Any signup metadata was already sent with signInWithOtp — verifyOtp's
- * options don't accept a data payload.
+ * Verifies a 6-digit code. `type` is 'signup' (email confirmation on first
+ * sign-up) or 'recovery' (forgot-password). On success the user is logged in.
  */
 export async function verifyOtp(
   email: string,
   code: string,
+  type: "signup" | "recovery" = "signup",
 ): Promise<boolean> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   const { error } = await supabase.auth.verifyOtp({
     email,
     token: code,
-    type: "email",
+    type,
   });
   if (error) throw error;
   return true;
 }
 
+/** Sets/updates the password of the currently logged-in user. */
+export async function updatePassword(password: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
 /**
- * After verification: ensures the profiles row has the form's full_name
- * (backfills the empty name the trigger wrote when metadata was missing,
- * e.g. for users created before this fix).
+ * After signup verification: ensures the profiles row has the form's
+ * full_name (backfills the empty name the trigger wrote when metadata
+ * was missing, e.g. for users created before metadata was sent).
  */
 export async function ensureProfileName(fullName: string): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");

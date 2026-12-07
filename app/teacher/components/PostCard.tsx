@@ -3,6 +3,7 @@
 import type { PostCategory, TeacherPost } from "@/lib/teacher/types";
 import { Icon, type IconName } from "./Icon";
 import { RemindButton } from "./RemindButton";
+import { MessageActions } from "./MessageActions";
 
 // Category → [label, chip background, chip/icon color] (prototype C()).
 const CATEGORY: Record<
@@ -30,7 +31,14 @@ const PRIORITY: Record<
   urgent: ["Segera", "#FFE4DE", "#B42318"],
 };
 
-export function PostCard({ post }: { post: TeacherPost }) {
+export function PostCard({
+  post,
+  isOwner = true,
+}: {
+  post: TeacherPost;
+  /** Show Edit/Padam — only the sender sees them. */
+  isOwner?: boolean;
+}) {
   const [label, bg, fg, icon] = CATEGORY[post.category];
   const pct = post.total ? Math.round((post.read / post.total) * 100) : 0;
   const unread = post.total - post.read;
@@ -81,7 +89,7 @@ export function PostCard({ post }: { post: TeacherPost }) {
         </span>
       </span>
 
-      <span className="flex w-full flex-col gap-1.5 sm:w-47">
+      <span className="flex w-full flex-col gap-1.5 sm:w-48">
         <span className="text-right text-sm font-black text-[#1D4ED8]">
           {post.read}/{post.total} dibaca
         </span>
@@ -96,6 +104,17 @@ export function PostCard({ post }: { post: TeacherPost }) {
         </span>
         {unread > 0 && (
           <RemindButton messageId={post.id} unreadCount={unread} />
+        )}
+        {/* Edit + Padam: right-aligned under the read progress; phones get
+            the same row (MessageActions handles the layout). */}
+        {isOwner && (
+          <MessageActions
+            messageId={post.id}
+            impact={
+              { reads: post.read, form_responses: cs ? cs.approved + cs.denied : 0 } as const
+            }
+            className="mt-1 sm:mt-1.5"
+          />
         )}
         {cs && (
           <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-black">
