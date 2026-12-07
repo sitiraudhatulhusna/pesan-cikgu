@@ -4,6 +4,7 @@ import { Baloo_2, Nunito } from "next/font/google";
 import { AdminNav } from "./AdminNav";
 import { NoticesProvider } from "./NoticesContext";
 import { LogoutButton } from "@/components/LogoutButton";
+import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 import { requireAdmin } from "./gate";
 import "../globals.css";
 
@@ -118,8 +119,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         <nav className="flex gap-1.5 overflow-x-auto">
           <AdminNav layout="top" />
         </nav>
-        <div className="flex gap-1.5 overflow-x-auto">
-          <PortalLinks />
+        <div className="flex items-center justify-between gap-1.5">
+          <LanguageSwitcher />
+          <div className="flex gap-1.5">
+            <PortalLinks />
+          </div>
         </div>
       </header>
 
@@ -130,6 +134,9 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
           <Brand name={admin.full_name} />
         </div>
         <AdminNav layout="side" />
+        <div className="flex justify-start px-2 pt-2">
+          <LanguageSwitcher />
+        </div>
         <div className="min-h-6 flex-1" />
         <div className="px-2 pb-1 text-xs font-black text-[#5B6475]">{admin.full_name}</div>
         <PortalLinks />
