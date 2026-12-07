@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { createClient } from "@/lib/supabase/client";
 import type { MyClass } from "@/lib/teacher/data";
 
@@ -61,10 +62,22 @@ export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) 
     setTimeout(() => setCopied(null), 2000);
   }
 
+  function joinLink(code: string) {
+    return `${window.location.origin}/join?code=${code}`;
+  }
+
   function whatsappShare(cls: MyClass) {
-    const link = `${window.location.origin}/parent/children?kod=${cls.join_code}`;
-    const msg = `Assalamualaikum. Sila daftar anak anda ke ${cls.name} di Pesan Cikgu. Kod kelas: ${cls.join_code}. Pautan: ${link}`;
+    const msg =
+      `Assalamualaikum / Salam sejahtera ibu bapa ${cls.name}. ` +
+      `Sila daftar Pesan Cikgu untuk terima pesanan kelas: ${joinLink(cls.join_code)}. ` +
+      `Kod kelas: ${cls.join_code}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+
+  function copyLink(cls: MyClass) {
+    navigator.clipboard.writeText(joinLink(cls.join_code));
+    setCopied(`link-${cls.id}`);
+    setTimeout(() => setCopied(null), 2000);
   }
 
   return (
@@ -98,6 +111,11 @@ export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) 
               </div>
 
               <div className="flex items-center gap-3 rounded-2xl bg-[#F8F5FF] p-3">
+                {/* QR of the join link (qrcode.react) — the package must be
+                    installed: npm i qrcode.react */}
+                <span className="flex-none rounded-xl bg-white p-1.5">
+                  <QRCodeSVG value={joinLink(c.join_code)} size={72} />
+                </span>
                 <span className="flex flex-col">
                   <span className="text-[11px] font-black tracking-wide text-[#5B3A99]">
                     KOD KELAS
@@ -107,17 +125,26 @@ export function ClassManager({ initialClasses }: { initialClasses: MyClass[] }) 
                   </span>
                 </span>
                 <span className="flex-1" />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => copyCode(c.join_code)}
-                  className="h-9 rounded-xl bg-white px-3 text-xs font-black text-[#6D28D9] shadow-[0_3px_0_#D9CFF5]"
+                  className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#6D28D9] shadow-[0_3px_0_#D9CFF5]"
                 >
                   {copied === c.join_code ? "✓ Disalin" : "Salin kod"}
                 </button>
                 <button
-                  onClick={() => whatsappShare(c)}
-                  className="h-9 rounded-xl bg-[#10A36B] px-3 text-xs font-black text-white shadow-[0_3px_0_#0B7A4E]"
+                  onClick={() => copyLink(c)}
+                  className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#6D28D9] shadow-[0_3px_0_#D9CFF5]"
                 >
-                  WhatsApp
+                  {copied === `link-${c.id}` ? "✓ Pautan disalin" : "Salin pautan"}
+                </button>
+                <button
+                  onClick={() => whatsappShare(c)}
+                  className="h-11 rounded-xl bg-[#10A36B] px-3 text-xs font-black text-white shadow-[0_3px_0_#0B7A4E]"
+                >
+                  Kongsi ke WhatsApp
                 </button>
               </div>
 

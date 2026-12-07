@@ -16,6 +16,8 @@ export type { Role } from "./session";
 export interface SignupMeta {
   role: "parent" | "teacher";
   full_name: string;
+  /** Class code from a /join?code= link (optional). */
+  class_code?: string | null;
 }
 
 /** Maps raw Supabase auth errors to clear Bahasa Melayu messages. */
@@ -56,7 +58,13 @@ export async function signUp(
     options: {
       // The handle_new_user trigger needs role + full_name to create
       // the profiles row with the right role.
-      data: { role: meta.role, full_name: meta.full_name },
+      data: {
+        role: meta.role,
+        full_name: meta.full_name,
+        // Class code from a /join?code= share link, consumed by the
+        // parent join form after verification.
+        class_code: meta.class_code ?? null,
+      },
     },
   });
   if (error) throw error;
