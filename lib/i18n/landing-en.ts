@@ -145,8 +145,7 @@ export const en: Dict = {
   pdpaConsent:
     "I agree to my data being processed under the Personal Data Protection Act (PDPA) 2010.",
   classTeacherLabel: "I am a class teacher",
-  classTeacherHelper:
-    "Tick if you are a class teacher. You can set your class and subjects later in the teacher dashboard.",
+  classTeacherHelper: "Tick if you are a class teacher.",
   schoolCode: "School code",
   sendOtp: "Send verification code",
   otpTitle: "Check your email",
