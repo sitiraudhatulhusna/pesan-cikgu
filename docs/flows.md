@@ -143,7 +143,7 @@ RLS helper: `is_admin()` = `profiles.role = 'admin'` for the caller.
    `teacher_id = auth.uid()` (suggest adding to 003 or a 004 migration).
 2. **Migration 003 must run** before "Ingatkan" works (`reminded_at` column
    + "teachers update own messages" policy).
-3. **`getTeacher().school` is hardcoded "SK Taman Ceria"** — cosmetic;
+3. **`getTeacher().school` is "SK Tengku Budriah" from `lib/school.ts`** — cosmetic;
    no schools table exists to read from.
 4. **Parent dashboard `/parent` shows "--" placeholders** — the summary cards
    are not wired to data (bag/messages/children pages are).

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { connection } from "next/server";
 import { malaysiaDate } from "@/lib/date";
+import { SCHOOL_NAME } from "@/lib/school";
 import type {
   ConsentStatusRow,
   ConsentSummary,
@@ -56,7 +57,7 @@ async function loadTeacher(): Promise<TeacherProfile> {
 
   return {
     name: profile?.full_name ?? "Cikgu",
-    school: "SK Taman Ceria",
+    school: SCHOOL_NAME,
     className: cls?.[0]?.name ?? "—",
     totalStudents: kidIds.length,
     registeredParents: linkedChildren.size,

@@ -202,10 +202,10 @@ export const bm = {
   loginAdminNotFound: "Akaun admin tidak dijumpai. Hubungi pentadbir sistem.",
   loginNotAdmin: "Akaun ini bukan akaun admin sekolah.",
   loginDemo: "Log masuk demo",
-  schoolVerified: "✓ SK Taman Ceria, Kuala Lumpur",
+  schoolVerified: "✓ SK Tengku Budriah",
   childChip: (name: string, cls: string) => `${name} · ${cls}`,
-  teacherChip: () => "Guru kelas · SK Taman Ceria",
-  teacherChipPlain: () => "Cikgu · SK Taman Ceria",
+  teacherChip: () => "Guru kelas · SK Tengku Budriah",
+  teacherChipPlain: () => "Cikgu · SK Tengku Budriah",
 
 
   // portals (placeholders)
