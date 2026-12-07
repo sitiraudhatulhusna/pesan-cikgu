@@ -5,12 +5,14 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageCategory, MessagePriority } from "@/lib/types";
 import { MessageForm } from "../../../components/MessageForm";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 /**
  * Edit pesanan — same form as Cipta pesanan, pre-filled from the message.
  * Access is enforced again by update_my_message() server-side (sender or admin).
  */
 export default function EditMessagePage() {
+  const { t } = useLanguage();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const supabase = createClient();
@@ -38,7 +40,7 @@ export default function EditMessagePage() {
     async function load() {
       const id = params?.id;
       if (!id) {
-        setState({ status: "error", message: "Pesanan tidak dijumpai." });
+        setState({ status: "error", message: t("tNotFoundMsg") });
         return;
       }
       const {
@@ -60,7 +62,7 @@ export default function EditMessagePage() {
       if (msgError || !msg) {
         setState({
           status: "error",
-          message: "Pesanan tidak dijumpai atau sudah dipadam.",
+          message: t("tNotFoundDeleted"),
         });
         return;
       }
@@ -76,7 +78,7 @@ export default function EditMessagePage() {
       if (msg.sender_id !== user.id && !isAdmin) {
         setState({
           status: "error",
-          message: "Anda tidak dibenarkan mengedit pesanan ini.",
+          message: t("tNotAllowed"),
         });
         return;
       }
@@ -143,7 +145,7 @@ export default function EditMessagePage() {
     return (
       <main className="min-w-0 flex-1 px-4 py-6 md:px-7 md:pb-10">
         <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
-          <h1 className="tp-heading m-0 text-3xl font-extrabold">Edit pesanan</h1>
+          <h1 className="tp-heading m-0 text-3xl font-extrabold">{t("tEditPost")}</h1>
           <div className="rounded-3xl border-2 border-[#FFE4DE] bg-[#FFF5F3] p-6 font-bold text-[#B42318]">
             {state.message}
           </div>
@@ -151,7 +153,7 @@ export default function EditMessagePage() {
             onClick={() => router.push("/teacher/posts")}
             className="h-[46px] self-start rounded-2xl border-2 border-[#E2E5EC] bg-white px-[18px] text-[15px] font-black text-[#1F2937]"
           >
-            Kembali ke Pesanan Saya
+            {t("tBackToPosts")}
           </button>
         </div>
       </main>
@@ -163,11 +165,11 @@ export default function EditMessagePage() {
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
-            {state.className ? `Kelas ${state.className}` : "Tiada kelas"}
+            {state.className ? `${t("tClassLabel")} ${state.className}` : t("tNoClass")}
           </div>
-          <h1 className="tp-heading m-0 text-3xl font-extrabold">Edit pesanan</h1>
+          <h1 className="tp-heading m-0 text-3xl font-extrabold">{t("tEditPost")}</h1>
           <p className="mt-1 text-[13px] font-bold text-[#5B6475]">
-            Ibu bapa yang sudah membaca akan nampak tanda &quot;DIKEMAS KINI&quot;.
+            {t("tEditHint")}
           </p>
         </div>
 

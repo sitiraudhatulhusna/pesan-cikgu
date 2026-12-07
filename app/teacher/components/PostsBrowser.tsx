@@ -3,25 +3,26 @@
 import { useMemo, useState } from "react";
 import type { PostCategory, TeacherPost } from "@/lib/teacher/types";
 import { PostCard } from "./PostCard";
+import { useLanguage, type TranslationKey } from "@/lib/i18n/LanguageProvider";
 
-// Category filters, exact codes from the brief. Semua = no category filter.
-const CATEGORY_FILTERS: Array<{ code: PostCategory | "all"; label: string }> = [
-  { code: "all", label: "Semua" },
-  { code: "ann", label: "Pengumuman" },
-  { code: "hw", label: "Kerja rumah" },
-  { code: "evt", label: "Aktiviti" },
-  { code: "pay", label: "Bayaran" },
-  { code: "con", label: "Borang kebenaran" },
-  { code: "bag", label: "Peringatan barang" },
+// Category filters. Semua = no category filter.
+const CATEGORY_FILTERS: Array<{ code: PostCategory | "all"; labelKey: TranslationKey }> = [
+  { code: "all", labelKey: "catAll" },
+  { code: "ann", labelKey: "catAnnouncement" },
+  { code: "hw", labelKey: "catHomework" },
+  { code: "evt", labelKey: "catEvent" },
+  { code: "pay", labelKey: "catPayment" },
+  { code: "con", labelKey: "catConsent" },
+  { code: "bag", labelKey: "catHomework" },
 ];
 
 const STATUS_FILTERS: Array<{
   code: "all" | "incomplete" | "read";
-  label: string;
+  labelKey: TranslationKey;
 }> = [
-  { code: "all", label: "Semua" },
-  { code: "incomplete", label: "Belum lengkap" },
-  { code: "read", label: "Semua dah baca" },
+  { code: "all", labelKey: "catAll" },
+  { code: "incomplete", labelKey: "statusIncomplete" },
+  { code: "read", labelKey: "tAllRead" },
 ];
 
 const CHIP_OFF = {
@@ -36,6 +37,7 @@ const CHIP_ON = {
 } as const;
 
 export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PostCategory | "all">("all");
   const [status, setStatus] = useState<"all" | "incomplete" | "read">("all");
@@ -55,17 +57,17 @@ export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
         <label className="flex w-full flex-col gap-1.5 sm:w-72">
-          <span className="text-[15px] font-black">Cari pesanan</span>
+          <span className="text-[15px] font-black">{t("tSearchPosts")}</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari pesanan…"
+            placeholder={t("tSearchPosts") + "…"}
             className="h-12 rounded-[14px] border-2 border-[#E2E5EC] px-3.5 text-base font-bold text-[#1F2937] outline-none"
           />
         </label>
         <p className="text-[13px] font-bold text-[#5B6475] self-end pb-3">
-          {filtered.length} daripada {posts.length} pesanan
+          {filtered.length} / {posts.length}
         </p>
       </div>
 
@@ -83,7 +85,7 @@ export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
               className="h-10 rounded-full px-3.5 text-sm font-black"
               style={category === f.code ? CHIP_ON : CHIP_OFF}
             >
-              {f.label}
+              {t(f.labelKey)}
             </button>
           ))}
         </div>
@@ -103,7 +105,7 @@ export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
               className="h-10 rounded-full px-3.5 text-sm font-black"
               style={status === f.code ? CHIP_ON : CHIP_OFF}
             >
-              {f.label}
+              {t(f.labelKey)}
             </button>
           ))}
         </div>
@@ -111,7 +113,7 @@ export function PostsBrowser({ posts }: { posts: TeacherPost[] }) {
 
       {filtered.length === 0 ? (
         <p className="rounded-[22px] border-2 border-dashed border-[#ECEEF3] p-8 text-center text-[15px] font-extrabold text-[#5B6475]">
-          Tiada pesanan sepadan. Cuba perkataan lain.
+          {t("tNoResults")}
         </p>
       ) : (
         <div className="flex flex-col gap-3">

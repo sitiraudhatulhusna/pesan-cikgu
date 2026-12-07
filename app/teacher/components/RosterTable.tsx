@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { StudentRow } from "@/lib/teacher/types";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 interface ReminderState {
   /** Student names the teacher has already invited this session. */
@@ -15,6 +16,7 @@ const INVITE_OFF = { background: "#1F2937", color: "#fff" } as const;
 const INVITE_ON = { background: "#E2F7EA", color: "#047857" } as const;
 
 export function RosterTable({ rows }: { rows: StudentRow[] }) {
+  const { t } = useLanguage();
   const [state, setState] = useState<ReminderState>({
     invited: new Set(),
     toast: null,
@@ -30,10 +32,10 @@ export function RosterTable({ rows }: { rows: StudentRow[] }) {
       }, 2600);
       return {
         invited: new Set(prev.invited).add(row.name),
-        toast: `Kod pautan dihantar kepada ${row.parentName}`,
+        toast: linkToast(row.parentName, t),
       };
     });
-  }, []);
+  }, [t]);
 
   return (
     <>
@@ -41,10 +43,10 @@ export function RosterTable({ rows }: { rows: StudentRow[] }) {
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="bg-[#FBFCFE] text-left text-xs font-black text-[#5B6475]">
-              <th className="px-4 py-3.5">MURID</th>
-              <th className="px-4 py-3.5">IBU BAPA / PENJAGA</th>
-              <th className="px-4 py-3.5">AKAUN</th>
-              <th className="px-4 py-3.5">DIBACA MINGGU INI</th>
+              <th className="px-4 py-3.5">{t("tStudentsCol")}</th>
+              <th className="px-4 py-3.5">{t("tParentsCol")}</th>
+              <th className="px-4 py-3.5">{t("tAccountCol")}</th>
+              <th className="px-4 py-3.5">{t("tReadsWeekCol")}</th>
               <th className="px-4 py-3.5"></th>
             </tr>
           </thead>
@@ -64,7 +66,7 @@ export function RosterTable({ rows }: { rows: StudentRow[] }) {
                           : UNREGISTERED_PILL
                       }
                     >
-                      {row.registered ? "Berdaftar" : "Belum daftar"}
+                      {row.registered ? t("tRegistered") : t("tNotRegistered")}
                     </span>
                   </td>
                   <td className="px-4 py-2.5 font-extrabold">
@@ -80,7 +82,7 @@ export function RosterTable({ rows }: { rows: StudentRow[] }) {
                         className="h-9 rounded-[10px] px-3 text-[13px] font-black"
                         style={invited ? INVITE_ON : INVITE_OFF}
                       >
-                        {invited ? "Kod dihantar" : "Hantar kod pautan"}
+                        {invited ? t("tCodeSent") : t("tSendLinkCode")}
                       </button>
                     )}
                   </td>
@@ -92,7 +94,7 @@ export function RosterTable({ rows }: { rows: StudentRow[] }) {
       </div>
 
       <p className="text-[13px] font-extrabold text-[#5B6475]">
-        Memaparkan 10 daripada 32 murid
+        {t("tShowing").replace("{shown}", String(Math.min(rows.length, 10))).replace("{total}", String(rows.length))}
       </p>
 
       {state.toast && (
@@ -105,4 +107,10 @@ export function RosterTable({ rows }: { rows: StudentRow[] }) {
       )}
     </>
   );
+}
+
+
+/** "Join code sent to {name}" / BM equivalent. */
+function linkToast(name: string, t: (k: "tLinkSentTo") => string) {
+  return t("tLinkSentTo").replace("{name}", name);
 }

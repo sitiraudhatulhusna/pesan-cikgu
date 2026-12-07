@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { RosterTable } from "../components/RosterTable";
 import { ClassManager } from "./ClassManager";
+import { ClassStatsBody, MyClassHeading } from "./ClassText";
 import {
   getAverageReadPercent,
   getClassRoster,
@@ -41,38 +42,15 @@ async function ClassData() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4">
-      <h1 className="tp-heading m-0 text-3xl font-extrabold leading-tight md:text-[32px]">
-        Kelas saya: {teacher.className}
-      </h1>
+      <MyClassHeading className={teacher.className} />
 
       <ClassManager initialClasses={myClasses} />
 
-      <div className="flex flex-wrap gap-3">
-        <div className="min-w-[180px] flex-[1_1_180px] rounded-[22px] bg-[#E2F7EA] p-4">
-          <div className="tp-heading text-3xl font-extrabold leading-none text-[#065F46]">
-            {registeredParents}
-          </div>
-          <div className="mt-1 text-[13px] font-extrabold text-[#2F6B55]">
-            ibu bapa berdaftar
-          </div>
-        </div>
-        <div className="min-w-[180px] flex-[1_1_180px] rounded-[22px] bg-[#E6EFFF] p-4">
-          <div className="tp-heading text-3xl font-extrabold leading-none text-[#1E3A8A]">
-            {avgRead}%
-          </div>
-          <div className="mt-1 text-[13px] font-extrabold text-[#1D4ED8]">
-            purata dibaca
-          </div>
-        </div>
-        <div className="min-w-[180px] flex-[1_1_180px] rounded-[22px] bg-[#FFF2D1] p-4">
-          <div className="tp-heading text-3xl font-extrabold leading-none text-[#5B3A00]">
-            {unregistered}
-          </div>
-          <div className="mt-1 text-[13px] font-extrabold text-[#8A4B08]">
-            belum daftar
-          </div>
-        </div>
-      </div>
+      <ClassStatsBody
+        registeredParents={registeredParents}
+        avgRead={avgRead}
+        unregistered={unregistered}
+      />
 
       <RosterTable rows={roster} />
     </div>

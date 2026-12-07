@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageCategory, MessagePriority } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const CATEGORIES: { key: MessageCategory; label: string }[] = [
   { key: "Announcement", label: "Pengumuman" },
@@ -51,6 +52,7 @@ export function MessageForm({
   consentLocked?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [category, setCategory] = useState<MessageCategory>(
     initial?.category ?? "Announcement",
   );
@@ -194,7 +196,7 @@ export function MessageForm({
       className="flex flex-col gap-4 rounded-3xl border-2 border-[#ECEEF3] bg-white p-6"
     >
       <div className="flex flex-col gap-2">
-        <span className="text-[15px] font-black">Kategori</span>
+        <span className="text-[15px] font-black">{t("tCategory")}</span>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((c) => (
             <button
@@ -215,7 +217,7 @@ export function MessageForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-[15px] font-black">Keutamaan</span>
+        <span className="text-[15px] font-black">{t("tPriority")}</span>
         <div className="flex gap-2">
           {PRIORITIES.map((p) => (
             <button
@@ -236,7 +238,7 @@ export function MessageForm({
       </div>
 
       <label className="flex flex-col gap-1.5 text-[15px] font-black">
-        Tajuk
+        {t("tTitle")}
         <input
           required
           value={title}
@@ -246,7 +248,7 @@ export function MessageForm({
       </label>
 
       <label className="flex flex-col gap-1.5 text-[15px] font-black">
-        Mesej
+        {t("tMessage")}
         <textarea
           required
           rows={4}
@@ -257,7 +259,7 @@ export function MessageForm({
       </label>
 
       <label className="flex flex-col gap-1.5 text-[15px] font-black">
-        Tarikh akhir (untuk Beg untuk esok)
+        {t("tDeadline")}
         <input
           type="date"
           value={deadline}
@@ -267,7 +269,7 @@ export function MessageForm({
       </label>
 
       <label className="flex flex-col gap-1.5 text-[15px] font-black">
-        Senarai semak (satu baris satu item)
+        {t("tChecklist")}
         <textarea
           rows={3}
           value={checklistText}
@@ -285,12 +287,11 @@ export function MessageForm({
           disabled={consentLocked}
           className="h-5 w-5 accent-[#6D28D9]"
         />
-        Perlukan borang kebenaran (tandatangan ibu bapa)
+        {t("tRequiresConsent")}
       </label>
       {consentLocked && (
         <p className="m-0 rounded-xl bg-[#FFF7DB] p-3 text-sm font-bold text-[#8A4B08]">
-          Borang kebenaran ini sudah dijawab ibu bapa — ia tidak boleh ditarik
-          balik.
+          {t("tConsentLocked")}
         </p>
       )}
 
@@ -307,16 +308,15 @@ export function MessageForm({
       >
         {busy
           ? mode === "create"
-            ? "Menghantar…"
-            : "Menyimpan…"
+            ? t("tSending")
+            : t("tSaving")
           : mode === "create"
-            ? "Hantar kepada kelas"
-            : "Simpan perubahan"}
+            ? t("tSendToClass")
+            : t("tSaveChanges")}
       </button>
       {mode === "create" && !classId && (
         <p className="m-0 text-sm font-bold text-[#B42318]">
-          Anda bukan guru kelas mana-mana kelas lagi — pesanan tidak boleh
-          dihantar.
+          {t("tNoClassWarning")}
         </p>
       )}
     </form>
