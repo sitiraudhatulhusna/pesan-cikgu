@@ -144,10 +144,18 @@ export default function MessagesPage() {
 
   const unread = messages.filter((m) => !readIds.has(m.id)).length;
 
-  // Reminded unread messages first, then everything newest-first.
+  // Urgent (kecemasan) pinned first, then reminded unread, then newest-first.
   const sortedMessages = [...messages].sort((a, b) => {
-    const aFlag = a.reminded_at && !readIds.has(a.id) ? 1 : 0;
-    const bFlag = b.reminded_at && !readIds.has(b.id) ? 1 : 0;
+    const aFlag = a.priority === "urgent"
+      ? 2
+      : a.reminded_at && !readIds.has(a.id)
+        ? 1
+        : 0;
+    const bFlag = b.priority === "urgent"
+      ? 2
+      : b.reminded_at && !readIds.has(b.id)
+        ? 1
+        : 0;
     if (aFlag !== bFlag) return bFlag - aFlag;
     return b.created_at.localeCompare(a.created_at);
   });
@@ -198,16 +206,24 @@ export default function MessagesPage() {
             <ul className="flex flex-col gap-3">
               {sortedMessages.map((m) => {
                 const isReminded = Boolean(m.reminded_at) && !readIds.has(m.id);
+                const isEmergency = m.priority === "urgent";
                 return (
                 <li
                   key={m.id}
                   className={`flex flex-col gap-2 rounded-xl border p-4 ${
-                    isReminded
-                      ? "border-[#F59E0B] bg-[#FFF7DB]"
-                      : "border-[#E9E5F2] bg-white"
+                    isEmergency
+                      ? "border-[#B42318] bg-[#FFF5F4]"
+                      : isReminded
+                        ? "border-[#F59E0B] bg-[#FFF7DB]"
+                        : "border-[#E9E5F2] bg-white"
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
+                    {isEmergency && (
+                      <span className="rounded-full bg-[#B42318] px-2 py-0.5 text-[11px] font-black text-white">
+                        KECEMASAN
+                      </span>
+                    )}
                     {isReminded && (
                       <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-black text-white">
                         PERINGATAN
