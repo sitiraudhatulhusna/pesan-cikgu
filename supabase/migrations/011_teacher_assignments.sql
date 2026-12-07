@@ -159,12 +159,14 @@ create policy "teachers manage own class assignments"
   on public.teacher_class_assignments
   for all to authenticated
   using (
-    teacher_id = auth.uid()
+    public.rls_my_role() = 'teacher'
+    and teacher_id = auth.uid()
     -- only the current year is editable; past years are history
     and academic_year_id = public.rls_current_academic_year()
   )
   with check (
-    teacher_id = auth.uid()
+    public.rls_my_role() = 'teacher'
+    and teacher_id = auth.uid()
     and academic_year_id = public.rls_current_academic_year()
   );
 drop policy if exists "admins manage class assignments"
@@ -200,11 +202,13 @@ create policy "teachers manage own subject assignments"
   on public.teacher_subject_assignments
   for all to authenticated
   using (
-    teacher_id = auth.uid()
+    public.rls_my_role() = 'teacher'
+    and teacher_id = auth.uid()
     and academic_year_id = public.rls_current_academic_year()
   )
   with check (
-    teacher_id = auth.uid()
+    public.rls_my_role() = 'teacher'
+    and teacher_id = auth.uid()
     and academic_year_id = public.rls_current_academic_year()
   );
 drop policy if exists "admins manage subject assignments"
@@ -334,7 +338,11 @@ begin
     end if;
   end if;
 
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    return old;
+  else
+    return new;
+  end if;
 end;
 $$;
 
@@ -345,6 +353,32 @@ create trigger sync_class_teacher_on_assignment
   on public.teacher_class_assignments
   for each row
   execute function public.sync_class_teacher();
+
+
+-- Backfill existing live class-teacher links into the current academic year.
+-- This preserves access for teachers already assigned through classes.teacher_id
+-- before the new assignment-based RLS policies take effect. Subject assignments
+-- are intentionally not backfilled because the legacy schema has no reliable
+-- teacher-to-subject mapping.
+insert into public.teacher_class_assignments (
+  teacher_id,
+  class_id,
+  academic_year_id,
+  is_class_teacher
+)
+select
+  c.teacher_id,
+  c.id,
+  ay.id,
+  true
+from public.classes c
+join public.profiles p
+  on p.id = c.teacher_id
+ and p.role = 'teacher'
+join public.academic_years ay
+  on ay.is_current = true
+where c.teacher_id is not null
+on conflict (teacher_id, class_id, academic_year_id) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- 5. messages.subject_id — class message (NULL) vs subject message (set)
