@@ -101,7 +101,7 @@ export function ClassesPage({
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">
             {classes.length} kelas · {teacherCount} cikgu ·{" "}
-            {classes.reduce((a, c) => a + c.parents, 0)} ibu bapa
+            {classes.reduce((a, c) => a + c.parents, 0)} ibu bapa dalam kelas
           </div>
           <h1 className="mt-0.5 font-heading text-3xl font-black">Kelas &amp; akaun</h1>
         </div>
@@ -182,10 +182,12 @@ export function ClassesPage({
         </p>
       ) : null}
 
-      {inviteList.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-[20px] border-2 border-[#ECEEF3] p-4">
-          <h2 className="m-0 text-[15px] font-black">Jemputan</h2>
-          {inviteList.map((inv) => (
+      <div className="flex flex-col gap-2 rounded-[20px] border-2 border-[#ECEEF3] p-4">
+        <h2 className="m-0 text-[15px] font-black">Jemputan</h2>
+        {inviteList.length === 0 ? (
+          <p className="m-0 text-sm font-bold text-[#5B6475]">Belum ada jemputan.</p>
+        ) : (
+          inviteList.map((inv) => (
             <div
               key={inv.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8F9FC] p-3"
@@ -213,9 +215,9 @@ export function ClassesPage({
                 Salin pautan jemputan
               </button>
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </div>
 
       {modalOpen && (
         <AddAccountModal
