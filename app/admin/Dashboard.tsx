@@ -58,6 +58,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     text?: string;
     unit?: string;
     note: string;
+    sub?: string;
   }[] = [
     {
       label: "Purata kadar bacaan",
@@ -69,15 +70,18 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     {
       label: "Ibu bapa berdaftar",
       big: String(stats.parentCount),
-      unit: `ibu bapa · ${stats.studentCount} murid`,
-      note: `${stats.parentsJoined} sudah sertai kelas`,
+      unit: "ibu bapa",
+      note: `${stats.studentCount} murid · melalui kod kelas`,
+      sub: stats.parentCount > stats.parentsJoined
+        ? `${stats.parentCount - stats.parentsJoined} akaun belum sertai kelas`
+        : undefined,
     },
     {
       label: "Borang ditandatangani",
       big: stats.formsSignedPct === null ? null : `${stats.formsSignedPct}`,
-      text: stats.formsSignedPct === null ? "Tiada borang" : undefined,
+      text: stats.formsSignedPct === null ? "0" : undefined,
       unit: stats.formsSignedPct === null ? undefined : "%",
-      note: "Bulan ini",
+      note: stats.formsSignedPct === null ? "Belum ada borang bulan ini" : "Bulan ini",
     },
     {
       label: "Pesanan minggu ini",
@@ -151,9 +155,14 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                 )}
               </span>
             ) : (
-              <span className="font-heading text-xl font-extrabold leading-[1.2]">{k.text}</span>
+              <span className="flex items-baseline gap-1.5">
+                <span className="font-heading text-4xl font-extrabold leading-[1.1]">
+                  {k.text}
+                </span>
+              </span>
             )}
             <span className="text-[13px] font-extrabold">{k.note}</span>
+            {k.sub && <span className="text-xs font-bold opacity-80">{k.sub}</span>}
           </div>
         ))}
       </div>
@@ -239,14 +248,14 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                   className="flex flex-col gap-2 rounded-2xl bg-white p-2.5 px-3"
                 >
                   <span className="flex flex-col">
-                    <span className="text-[15px] font-black">
-                      {c.name} · {c.readingRate}%
+                    <span className="whitespace-nowrap text-[15px] font-black">
+                      {c.name.toUpperCase()} · {c.readingRate}%
                     </span>
                     <span className="text-xs font-bold text-[#5B6475]">{c.teacher}</span>
                   </span>
                   <button
                     onClick={() => remind(c)}
-                    className="h-11 w-full rounded-[10px] px-3 text-[13px] font-black transition active:scale-[0.98]"
+                    className="h-10 w-full rounded-[10px] px-3 text-[13px] font-black transition active:scale-[0.98]"
                     style={
                       reminded[c.id]
                         ? { background: "#E2F7EA", color: "#047857", border: "2px solid #A7E3C3" }
