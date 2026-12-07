@@ -20,6 +20,21 @@ export interface SignupMeta {
   isClassTeacher?: boolean;
 }
 
+/**
+ * DB-enforced teacher email rule: true when the email is @moe-dl.edu.my or
+ * in the admin-managed allowlist (is_teacher_email_allowed RPC). Anon-safe —
+ * the sign-up form checks before submitting.
+ */
+export async function isTeacherEmailAllowed(email: string): Promise<boolean> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("is_teacher_email_allowed", {
+    p_email: email,
+  });
+  if (error) throw error;
+  return Boolean(data);
+}
+
 /** Maps raw Supabase auth errors to clear Bahasa Melayu messages. */
 export function authErrorMessage(err: unknown): string {
   const msg =
@@ -38,6 +53,11 @@ export function authErrorMessage(err: unknown): string {
   if (m.includes("rate limit") || m.includes("email_rate_limit_exceeded"))
     return "Terlalu banyak kod dihantar. Cuba lagi selepas beberapa minit.";
   if (m.includes("invalid email")) return "E-mel tidak sah.";
+  if (
+    m.includes("teacher_email_not_allowed") ||
+    m.includes("database error saving new user")
+  )
+    return "Hanya e-mel rasmi KPM (@moe-dl.edu.my) boleh didaftarkan sebagai cikgu.";
   return msg;
 }
 
