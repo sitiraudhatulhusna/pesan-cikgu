@@ -3,6 +3,7 @@
 import type { PostCategory, TeacherPost } from "@/lib/teacher/types";
 import { Icon, type IconName } from "./Icon";
 import { RemindButton } from "./RemindButton";
+import { MessageActions } from "./MessageActions";
 
 // Category → [label, chip background, chip/icon color] (prototype C()).
 const CATEGORY: Record<
@@ -30,14 +31,30 @@ const PRIORITY: Record<
   urgent: ["Segera", "#FFE4DE", "#B42318"],
 };
 
-export function PostCard({ post }: { post: TeacherPost }) {
+export function PostCard({
+  post,
+  isOwner = true,
+}: {
+  post: TeacherPost;
+  /** Show Edit/Padam — only the sender sees them. */
+  isOwner?: boolean;
+}) {
   const [label, bg, fg, icon] = CATEGORY[post.category];
   const pct = post.total ? Math.round((post.read / post.total) * 100) : 0;
   const unread = post.total - post.read;
   const cs = post.consentSummary;
 
   return (
-    <article className="tp-card flex flex-col gap-3 rounded-[22px] border-2 border-[#ECEEF3] bg-white p-4 sm:flex-row sm:items-center sm:gap-3.5">
+    <article className="tp-card relative flex flex-col gap-3 rounded-[22px] border-2 border-[#ECEEF3] bg-white p-4 sm:flex-row sm:items-center sm:gap-3.5">
+      {isOwner && (
+        <MessageActions
+          messageId={post.id}
+          impact={
+            { reads: post.read, form_responses: cs ? cs.approved + cs.denied : 0 } as const
+          }
+          className="absolute right-3 top-3"
+        />
+      )}
       <span
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
         style={{ background: bg, color: fg }}
