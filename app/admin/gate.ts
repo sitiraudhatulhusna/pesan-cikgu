@@ -98,6 +98,7 @@ export interface AdminNoticeRow {
   priority: string;
   title: string;
   created_at: string;
+  updated_at?: string | null;
   /** % of parents who have read it; null when no parents exist */
   readPct: number | null;
 }
@@ -241,7 +242,7 @@ export async function fetchAdminStats(): Promise<AdminStats> {
   // Latest school-wide notices with real read %.
   const { data: schoolMsgs } = await supabase
     .from("messages")
-    .select("id, category, priority, title, created_at")
+    .select("id, category, priority, title, created_at, updated_at")
     .eq("audience", "sekolah")
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
@@ -253,6 +254,7 @@ export async function fetchAdminStats(): Promise<AdminStats> {
     priority: m.priority,
     title: m.title,
     created_at: m.created_at,
+    updated_at: (m.updated_at as string | null) ?? null,
     readPct: parentCount > 0 ? Math.round(((readsByMessage.get(m.id) ?? 0) / parentCount) * 100) : null,
   }));
 

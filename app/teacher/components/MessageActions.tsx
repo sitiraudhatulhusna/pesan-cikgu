@@ -52,6 +52,28 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
     };
   }, [open]);
 
+  // Delete impact for the confirmation modal: use the prop when provided,
+  // otherwise fetch it via the message_delete_impact() helper (admin path).
+  const [impactState, setImpactState] = useState<Props["impact"]>(impact ?? null);
+
+  const openConfirm = useCallback(async () => {
+    setOpen(false);
+    setConfirming(true);
+    if (!impact) {
+      const supabase = createClient();
+      const { data } = await supabase.rpc("message_delete_impact", {
+        p_message_id: messageId,
+      });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row) {
+        setImpactState({
+          reads: Number(row.reads ?? 0),
+          form_responses: Number(row.form_responses ?? 0),
+        });
+      }
+    }
+  }, [impact, messageId]);
+
   const onDelete = async () => {
     setBusy(true);
     setError(null);
@@ -95,10 +117,7 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
           </a>
           <button
             role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setConfirming(true);
-            }}
+            onClick={openConfirm}
             className="block w-full px-4 py-2 text-left text-[14px] font-extrabold text-[#B42318] hover:bg-[#FFF5F3]"
           >
             Padam
@@ -129,11 +148,11 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
             <p className="mt-2 text-[15px] font-semibold leading-[1.55] text-[#374151]">
               Ibu bapa tidak akan melihatnya lagi.
             </p>
-            {impact && (
+            {impactState && (
               <p className="mt-3 rounded-2xl bg-[#F8F9FB] p-3 text-sm font-bold text-[#5B6475]">
-                {impact.reads} ibu bapa sudah membaca
-                {impact.form_responses > 0
-                  ? ` · ${impact.form_responses} borang telah dijawab`
+                {impactState.reads} ibu bapa sudah membaca
+                {impactState.form_responses > 0
+                  ? ` · ${impactState.form_responses} borang telah dijawab`
                   : ""}
               </p>
             )}

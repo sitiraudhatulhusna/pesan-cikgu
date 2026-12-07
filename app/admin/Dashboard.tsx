@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { MessageActions } from "@/app/teacher/components/MessageActions";
 import type { MessageCategory } from "@/lib/types";
 import type { AdminStats, AdminClassRow } from "./gate";
 
@@ -259,6 +260,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                       {n.readPct === null ? "—" : `${n.readPct}% dibaca`}
                     </span>
                   </span>
+                  <MessageActions messageId={n.id} className="flex-none" />
                 </div>
               ))
             )}
