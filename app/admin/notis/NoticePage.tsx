@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useNotices } from "../NoticesContext";
 import { MessageActions } from "@/app/teacher/components/MessageActions";
@@ -66,6 +67,7 @@ export function NoticePage({
   const [dateError, setDateError] = useState<string | null>(null);
   const [sentList, setSentList] = useState<SentNotice[]>(initialNotices);
   const { addNotice } = useNotices();
+  const router = useRouter();
   const { t } = useLanguage();
 
   const isEmergency = selected.priority === "urgent";
@@ -274,6 +276,11 @@ export function NoticePage({
             <MessageActions
               messageId={n.id}
               editHref={`/admin/notis/${n.id}/edit`}
+              onDeleted={() => {
+                // Soft delete succeeded: drop it from the local list so it
+                // disappears immediately; router.refresh() re-syncs server data.
+                setSentList((prev) => prev.filter((x) => x.id !== n.id));
+              }}
               className="flex-none"
             />
           </div>

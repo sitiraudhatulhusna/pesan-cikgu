@@ -81,7 +81,10 @@ export default function ConsentPage() {
 
       const { data: formRows, error: formError } = await supabase
         .from("consent_forms")
-        .select("id, title, message_id")
+        .select(
+          "id, title, message_id, messages!inner(id, deleted_at)"
+        )
+        .is("messages.deleted_at", null)
         .order("created_at", { ascending: false });
 
       if (formError) {

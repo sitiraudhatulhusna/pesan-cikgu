@@ -168,6 +168,7 @@ export default function CalendarPage() {
       const { data: msgs, error: msgError } = await supabase
         .from("messages")
         .select(msgSelect)
+        .is("deleted_at", null)
         .or(
           classIds.length > 0
             ? `audience.eq.sekolah,class_id.in.(${classIds.join(",")})`
@@ -198,7 +199,14 @@ export default function CalendarPage() {
       if (formError) throw formError;
 
       const formByMsg = new Map(
-        (forms ?? []).map((f) => [f.message_id as string, f]),
+        // Skip consent forms whose message was soft-deleted.
+        (forms ?? [])
+          .filter(
+            (f) =>
+              f.message_id &&
+              (msgs ?? []).some((m) => m.id === f.message_id)
+          )
+          .map((f) => [f.message_id as string, f]),
       );
 
       const list: CalEvent[] = [];
@@ -228,9 +236,11 @@ export default function CalendarPage() {
       }
 
       // Consent forms not already shown via their message: place on due date.
+      // Forms whose message was soft-deleted are skipped entirely — the
+      // deleted message is absent from msgIdSet, so the form must not appear.
       const msgIdSet = new Set((msgs ?? []).map((m) => m.id));
       for (const f of forms ?? []) {
-        if (f.message_id && msgIdSet.has(f.message_id as string)) continue;
+        if (f.message_id && !msgIdSet.has(f.message_id as string)) continue;
         const date =
           (f.due_date as string | null) ?? (f.created_at as string).slice(0, 10);
         list.push({

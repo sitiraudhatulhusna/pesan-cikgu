@@ -17,6 +17,8 @@ interface Props {
   messageId: string;
   /** Where the edit pencil navigates. Defaults to the teacher edit page. */
   editHref?: string;
+  /** Called after a successful soft delete (e.g. to update local list state). */
+  onDeleted?: () => void;
   /** Delete impact for the confirmation modal (reads, consent responses).
    *  Fetched lazily via message_delete_impact() when not provided. */
   impact?: { reads: number; form_responses: number } | null;
@@ -28,6 +30,7 @@ export function MessageActions({
   impact,
   className = "",
   editHref,
+  onDeleted,
 }: Props) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -90,6 +93,7 @@ export function MessageActions({
     }
     setConfirming(false);
     showToast("Pesanan dipadam");
+    onDeleted?.();
     router.refresh();
   };
 
