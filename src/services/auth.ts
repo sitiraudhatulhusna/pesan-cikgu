@@ -16,8 +16,6 @@ export type { Role } from "./session";
 export interface SignupMeta {
   role: "parent" | "teacher";
   full_name: string;
-  /** Teacher sign-up: "Saya guru kelas" toggle (parents omit it). */
-  isClassTeacher?: boolean;
 }
 
 /**
@@ -77,12 +75,11 @@ export async function signUp(
     password,
     options: {
       // The handle_new_user trigger needs role + full_name to create
-      // the profiles row with the right role. isClassTeacher rides along
-      // as user metadata for teachers (class/subjects set later in the portal).
+      // the profiles row with the right role. Teaching assignments are
+      // managed later in the portal (Tugasan Mengajar), not at signup.
       data: {
         role: meta.role,
         full_name: meta.full_name,
-        ...(meta.isClassTeacher !== undefined ? { isClassTeacher: meta.isClassTeacher } : {}),
       },
     },
   });

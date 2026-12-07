@@ -7,6 +7,7 @@ const PATHS = {
   classroom:
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   plus: "M12 5v14M5 12h14",
+  assignments: "M4 4h16v4H4zM4 10h16v4H4zM4 16h10",
   hw: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7",
   bag: "M6 9a6 6 0 0 1 12 0v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM9 4.5V3h6v1.5M9 14h6",
   ann: "M3 10v4h4l6 4V6L7 10zM17 9a4 4 0 0 1 0 6",
