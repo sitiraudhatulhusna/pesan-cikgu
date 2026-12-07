@@ -510,7 +510,7 @@ export default function CalendarPage() {
             role="dialog"
             aria-modal="true"
             aria-label={selected.title}
-            className="animate-pop-in w-full max-w-lg rounded-t-big bg-white p-6 sm:rounded-big"
+            className="animate-pop-in max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-big bg-white p-6 sm:rounded-big"
           >
             <div className="flex items-start justify-between gap-3">
               <span className={`rounded-xl px-3 py-1.5 text-[13px] font-black ${KIND_STYLE[selected.kind].card}`}>

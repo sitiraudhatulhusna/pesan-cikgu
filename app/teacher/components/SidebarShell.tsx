@@ -16,10 +16,12 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
 
   return (
-    <aside className="flex w-full flex-col gap-1.5 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-5 md:border-r-2 md:border-b-0 lg:w-[260px] lg:min-w-[220px] lg:max-w-[260px]">
+    <aside className="flex w-full flex-col gap-1.5 border-b-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-3 lg:w-[260px] lg:min-w-[220px] lg:max-w-[260px] lg:border-r-2 lg:border-b-0 lg:py-5">
+      {/* Phones: brand + BM/EN on one row so the page content starts near the top. */}
+      <div className="flex items-center justify-between gap-2 lg:mb-4 lg:block">
       <Link
         href="/teacher"
-        className="mb-4 flex items-center gap-2.5 px-2 text-[#1F2937] no-underline"
+        className="flex items-center gap-2.5 px-2 text-[#1F2937] no-underline"
       >
         <BrandMark size={40} />
         <span className="flex flex-col">
@@ -31,9 +33,13 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
           </span>
         </span>
       </Link>
+      <div className="shrink-0 lg:hidden">
+        <LanguageSwitcher />
+      </div>
+      </div>
 
       {/* Same toggle, same place as the parent portal: under the logo, above the menu. */}
-      <div className="flex justify-end px-2 py-2">
+      <div className="hidden justify-end px-2 py-2 lg:flex">
         <LanguageSwitcher />
       </div>
 
@@ -90,7 +96,7 @@ export function UserNameRow({
   teacher: { name: string; school: string };
 }) {
   return (
-    <span className="text-xs font-black text-[#5B6475]">
+    <span className="min-w-0 truncate text-xs font-black text-[#5B6475] lg:whitespace-normal">
       {teacher.name} · {teacher.school}
     </span>
   );

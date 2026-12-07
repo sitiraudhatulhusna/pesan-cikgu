@@ -57,8 +57,8 @@ function PortalLinks({ className }: { className?: string }) {
 
 function AdminSkeleton() {
   return (
-    <div className="flex min-h-screen flex-col bg-white md:flex-row">
-      <aside className="hidden w-[248px] shrink-0 flex-col gap-3 border-r-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-6 md:flex">
+    <div className="flex min-h-screen flex-col bg-white lg:flex-row">
+      <aside className="hidden w-[248px] shrink-0 flex-col gap-3 border-r-2 border-[#F1F2F6] bg-[#FBFCFE] px-4 py-6 lg:flex">
         <div className="flex items-center gap-2.5 px-2 pb-4">
           <div className="h-10 w-10 animate-pulse rounded-[13px] bg-[#ECEEF3]" />
           <div className="flex flex-col gap-1.5">
@@ -110,7 +110,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`${nunito.variable} ${baloo.variable} flex min-h-screen flex-col bg-white text-[#1F2937] md:flex-row`}
+      className={`${nunito.variable} ${baloo.variable} flex min-h-screen flex-col bg-white text-[#1F2937] lg:flex-row`}
       style={{ fontFamily: "var(--font-nunito), system-ui, sans-serif" }}
     >
       <NoticesProvider>

@@ -130,3 +130,14 @@ h4 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Phones: iOS Safari zooms the page when a field under 16px gets focus,
+   and it stays zoomed. Keep form fields at 16px on small screens.
+   (Unlayered, so it wins over Tailwind's text-sm utilities.) */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
