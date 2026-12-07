@@ -5,13 +5,12 @@ import Link from "next/link";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
 import type { AuthMode } from "@/components/auth/AuthModal";
+import { BrandMark } from "@/components/BrandMark";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`flex items-center gap-2 ${className}`}>
-      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-xl text-white">
-        💬
-      </span>
+      <BrandMark size={40} />
       <span className="font-heading text-xl font-extrabold text-ink">
         Pesan Cikgu
       </span>

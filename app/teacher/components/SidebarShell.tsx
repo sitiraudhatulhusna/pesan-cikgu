@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Icon } from "./Icon";
+import { BrandMark } from "@/components/BrandMark";
 import { SidebarNav } from "./SidebarNav";
 import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
@@ -20,9 +20,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         href="/teacher"
         className="mb-4 flex items-center gap-2.5 px-2 text-[#1F2937] no-underline"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-[#6D28D9] text-white">
-          <Icon name="logo" size={22} />
-        </span>
+        <BrandMark size={40} />
         <span className="flex flex-col">
           <span className="tp-heading text-[21px] font-extrabold leading-tight">
             {t("tPesanCikgu")}

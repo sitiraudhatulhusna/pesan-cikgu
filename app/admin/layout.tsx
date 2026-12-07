@@ -4,6 +4,7 @@ import { Baloo_2, Nunito } from "next/font/google";
 import { AdminNav } from "./AdminNav";
 import { NoticesProvider } from "./NoticesContext";
 import { LogoutButton } from "@/components/LogoutButton";
+import { BrandMark } from "@/components/BrandMark";
 import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 import { requireAdmin } from "./gate";
 import "../globals.css";
@@ -25,14 +26,7 @@ export const metadata: Metadata = {
 };
 
 function Logo() {
-  return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#6D28D9]">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
-        <path d="M9 11h6M9 14h4" />
-      </svg>
-    </span>
-  );
+  return <BrandMark size={40} />;
 }
 
 function Brand({ name }: { name?: string }) {

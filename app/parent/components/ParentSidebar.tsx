@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "../../teacher/components/Icon";
+import { BrandMark } from "@/components/BrandMark";
 import { useLanguage } from "../../../lib/i18n/LanguageProvider";
 import { LanguageSwitcher } from "../../../lib/i18n/LanguageSwitcher";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -84,9 +85,7 @@ export function ParentSidebar() {
                 href="/parent"
                 className="mb-4 flex items-center gap-2.5 px-2 text-[#1F2937] no-underline"
             >
-                <span className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-[#6D28D9] text-white">
-                    <Icon name="logo" size={22} />
-                </span>
+                <BrandMark size={40} />
 
                 <span className="flex flex-col">
                     <span className="text-[21px] font-extrabold leading-tight">
