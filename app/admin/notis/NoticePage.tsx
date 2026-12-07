@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useNotices } from "../NoticesContext";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { Message, MessageCategory, MessagePriority } from "@/lib/types";
 
 const KINDS: { key: MessageCategory; priority: MessagePriority; label: string; active: string }[] = [
@@ -64,17 +65,18 @@ export function NoticePage({
   const [dateError, setDateError] = useState<string | null>(null);
   const [sentList, setSentList] = useState<SentNotice[]>(initialNotices);
   const { addNotice } = useNotices();
+  const { t } = useLanguage();
 
   const isEmergency = selected.priority === "urgent";
-  const audienceLine = `Akan dihantar kepada ${parentCount} ibu bapa dan ${teacherCount} guru`;
+  const audienceLine = `${t("adminAudience")} ${parentCount} ${t("adminParents")} ${teacherCount} ${t("adminTeachers")}`;
 
   async function send() {
     if (!startDate) {
-      setDateError("Sila pilih tarikh notis.");
+      setDateError(t("adminErrStart"));
       return;
     }
     if (endDate && endDate < startDate) {
-      setDateError("Tarikh tamat mesti sama atau selepas tarikh mula.");
+      setDateError(t("adminErrEnd"));
       return;
     }
     setDateError(null);
@@ -102,7 +104,7 @@ export function NoticePage({
 
     if (error) {
       console.error("[admin/notis] insert failed:", error);
-      setError("Notis tak dapat dihantar. Cuba lagi.");
+      setError(t("adminErrSend"));
       setBusy(false);
       return;
     }
@@ -149,7 +151,7 @@ export function NoticePage({
   const form = (
     <div className="flex flex-col gap-4 rounded-3xl border-2 border-[#ECEEF3] p-[22px]">
       <div className="flex flex-col gap-2">
-        <span className="text-[15px] font-black">Jenis notis</span>
+        <span className="text-[15px] font-black">{t("adminNoticeType")}</span>
         <div className="flex flex-wrap gap-2.5">
           {KINDS.map((k) => (
             <button
@@ -167,7 +169,7 @@ export function NoticePage({
       </div>
 
       <label className="flex flex-col gap-1.5 text-[15px] font-black">
-        Tajuk
+        {t("adminFieldTitle")}
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -176,7 +178,7 @@ export function NoticePage({
       </label>
 
       <label className="flex flex-col gap-1.5 text-[15px] font-black">
-        Mesej
+        {t("adminFieldMessage")}
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -187,7 +189,7 @@ export function NoticePage({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-[15px] font-black">
-          Tarikh mula <span className="text-[13px] font-bold text-[#B42318]">*</span>
+          {t("adminFieldStart")} <span className="text-[13px] font-bold text-[#B42318]">*</span>
           <input
             type="date"
             required
@@ -198,9 +200,9 @@ export function NoticePage({
         </label>
 
         <label className="flex flex-col gap-1.5 text-[15px] font-black">
-          Tarikh tamat
+          {t("adminFieldEnd")}
           <span className="text-[13px] font-bold text-[#5B6475]">
-            (pilihan — untuk acara berbilang hari seperti cuti)
+            {t("adminFieldEndHint")}
           </span>
           <input
             type="date"
@@ -219,7 +221,7 @@ export function NoticePage({
             <path d="M12 3l10 18H2z" />
             <path d="M12 10v5M12 18v.5" />
           </svg>
-          Notis kecemasan dipin di atas senarai pesanan setiap ibu bapa dengan label merah.
+          {t("adminEmergencyNote")}
         </div>
       )}
 
@@ -234,17 +236,17 @@ export function NoticePage({
             : "bg-[#2563EB] shadow-[0_5px_0_#1A47B0]"
         }`}
       >
-        {busy ? "Menghantar…" : "Hantar kepada seluruh sekolah"}
+        {busy ? t("adminSending") : t("adminSend")}
       </button>
     </div>
   );
 
   const sentPanel = (
     <div className="flex flex-col gap-2 rounded-3xl border-2 border-[#ECEEF3] p-[18px]">
-      <h2 className="m-0 text-[17px] font-black">Notis dihantar</h2>
+      <h2 className="m-0 text-[17px] font-black">{t("adminSentList")}</h2>
       {sentList.length === 0 ? (
         <p className="m-0 text-sm font-bold text-[#5B6475]">
-          Notis yang anda hantar akan muncul di sini.
+          {t("adminSentEmpty")}
         </p>
       ) : (
         sentList.map((n) => (
@@ -263,7 +265,7 @@ export function NoticePage({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-sm font-extrabold">{n.title}</span>
               <span className="text-xs font-bold text-[#5B6475]">
-                {dateRange(n.deadline, n.end_date)} · dihantar {fmtDate(n.created_at)}
+                {dateRange(n.deadline, n.end_date)} · {t("adminSentOn")} {fmtDate(n.created_at)}
               </span>
             </span>
           </div>

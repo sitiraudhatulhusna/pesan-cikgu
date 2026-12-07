@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { MessageActions } from "@/app/teacher/components/MessageActions";
 import type { MessageCategory } from "@/lib/types";
 import type { AdminStats, AdminClassRow } from "./gate";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const READ_THRESHOLD = 75;
 
@@ -18,11 +19,7 @@ const KIND_LABELS: Record<MessageCategory, { label: string; cls: string }> = {
 
 type Level = "all" | "t1" | "t2";
 
-const LEVELS: { key: Level; label: string }[] = [
-  { key: "all", label: "Semua" },
-  { key: "t1", label: "Tahun 1–3" },
-  { key: "t2", label: "Tahun 4–6" },
-];
+
 
 const KPI_STYLES = [
   "bg-[#2563EB] text-white [&>span]:text-[#DCE7FF]",
@@ -42,8 +39,14 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
   const [level, setLevel] = useState<Level>("all");
   const [reminded, setReminded] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
+  const { t } = useLanguage();
 
   const classes = stats.classes;
+  const LEVELS: { key: Level; label: string }[] = [
+    { key: 'all', label: t('adminAll') },
+    { key: 't1', label: t('adminYears13') },
+    { key: 't2', label: t('adminYears46') },
+  ];
 
   // Purata kadar bacaan across classes with measurable data.
   const measured = classes.filter((c) => c.readingRate !== null);
@@ -61,33 +64,33 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
     sub?: string;
   }[] = [
     {
-      label: "Purata kadar bacaan",
+      label: t("adminReadRate"),
       big: avg === null ? null : `${avg}`,
       text: avg === null ? "Tiada data" : undefined,
       unit: avg === null ? undefined : "%",
-      note: avg === null ? "Belum ada pesanan" : "Purata semua kelas",
+      note: avg === null ? t("adminNoMessages") : t("adminAvgAll"),
     },
     {
-      label: "Ibu bapa berdaftar",
+      label: t("adminParentsRegistered"),
       big: String(stats.parentCount),
-      unit: "ibu bapa",
+      unit: t("adminParentsUnit"),
       note: `${stats.studentCount} murid · melalui kod kelas`,
       sub: stats.parentCount > stats.parentsJoined
         ? `${stats.parentCount - stats.parentsJoined} akaun belum sertai kelas`
         : undefined,
     },
     {
-      label: "Borang ditandatangani",
+      label: t("adminForms"),
       big: stats.formsSignedPct === null ? null : `${stats.formsSignedPct}`,
       text: stats.formsSignedPct === null ? "0" : undefined,
       unit: stats.formsSignedPct === null ? undefined : "%",
-      note: stats.formsSignedPct === null ? "Belum ada borang bulan ini" : "Bulan ini",
+      note: stats.formsSignedPct === null ? t("adminNoForms") : t("adminThisMonth"),
     },
     {
-      label: "Pesanan minggu ini",
+      label: t("adminWeekMessages"),
       big: String(stats.messagesThisWeek),
       unit: "pesanan",
-      note: "Kelas + seluruh sekolah",
+      note: t("adminWeekNote"),
     },
   ];
 
@@ -128,7 +131,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-sm font-extrabold text-[#5B6475]">{stats.weekLabel}</div>
-          <h1 className="mt-0.5 font-heading text-3xl font-black">Papan pemuka sekolah</h1>
+          <h1 className="mt-0.5 font-heading text-3xl font-black">{t("adminSchoolDashboard")}</h1>
         </div>
         <a
           href="/admin/notis"
@@ -236,7 +239,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
 
         <section className="flex min-w-0 flex-1 flex-col gap-4">
           <div className="flex flex-col gap-3 rounded-3xl bg-[#FFF7DB] p-[18px]">
-            <h2 className="m-0 text-[17px] font-black text-[#3B2A00]">Perlu perhatian</h2>
+            <h2 className="m-0 text-[17px] font-black text-[#3B2A00]">{t("adminNeedsAttention")}</h2>
             {low.length === 0 ? (
               <p className="m-0 text-sm font-bold text-[#6B4E00]">
                 Tiada kelas di bawah 75%. Kerja bagus!
@@ -262,7 +265,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                         : { background: "#1F2937", color: "#fff", border: "2px solid #1F2937" }
                     }
                   >
-                    {reminded[c.id] ? "Dihantar" : "Ingatkan guru"}
+                    {reminded[c.id] ? t("adminReminded") : t("adminRemind")}
                   </button>
                 </div>
               ))
@@ -270,7 +273,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
           </div>
 
           <div className="flex flex-col gap-2.5 rounded-3xl border-2 border-[#ECEEF3] p-[18px]">
-            <h2 className="m-0 text-[17px] font-black">Notis terkini</h2>
+            <h2 className="m-0 text-[17px] font-black">{t("adminLatestNotices")}</h2>
             {stats.notices.length === 0 ? (
               <p className="m-0 text-sm font-bold text-[#5B6475]">Belum ada notis sekolah.</p>
             ) : (
