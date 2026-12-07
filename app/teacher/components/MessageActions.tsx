@@ -3,61 +3,39 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Icon } from "./Icon";
 
 /**
- * "⋯" menu on a teacher's own message card: Edit → /teacher/posts/[id]/edit,
- * Padam → confirmation modal → soft delete via delete_my_message().
- * Also used by the admin portal for school-wide notices.
- * The list refreshes via router.refresh() after a successful action.
+ * Edit + Padam actions for a message the teacher sent (or admin owns).
+ * Two icon buttons (≥44×44px touch targets); Padam opens a confirmation
+ * modal that sits above everything, closes on Batal / Escape / overlay
+ * click and returns focus to the trash button.
+ * The list refreshes via router.refresh() after a successful delete.
  */
 
 interface Props {
   messageId: string;
-  /** Delete impact for the confirmation modal (reads, consent responses). */
+  /** Delete impact for the confirmation modal (reads, consent responses).
+   *  Fetched lazily via message_delete_impact() when not provided. */
   impact?: { reads: number; form_responses: number } | null;
-  /** Admin variant posts to school-wide notices; label tweaks only. */
   className?: string;
 }
 
 export function MessageActions({ messageId, impact, className = "" }: Props) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const trashRef = useRef<HTMLButtonElement>(null);
+  const [impactState, setImpactState] = useState<Props["impact"]>(impact ?? null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2500);
   }, []);
 
-  // Close the menu on outside click / Escape.
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  // Delete impact for the confirmation modal: use the prop when provided,
-  // otherwise fetch it via the message_delete_impact() helper (admin path).
-  const [impactState, setImpactState] = useState<Props["impact"]>(impact ?? null);
-
   const openConfirm = useCallback(async () => {
-    setOpen(false);
     setConfirming(true);
     if (!impact) {
       const supabase = createClient();
@@ -73,6 +51,23 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
       }
     }
   }, [impact, messageId]);
+
+  // Modal behaviour: Escape closes; focus returns to the trash button.
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) setConfirming(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [confirming, busy]);
+
+  useEffect(() => {
+    if (confirming) return;
+    trashRef.current?.focus();
+  }, [confirming]);
 
   const onDelete = async () => {
     setBusy(true);
@@ -92,46 +87,38 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
   };
 
   return (
-    <div className={`relative ${className}`}>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Tindakan pesanan"
-        className="flex h-9 w-9 items-center justify-center rounded-full text-xl font-black text-[#5B6475] hover:bg-[#F1F2F6]"
-      >
-        ⋯
-      </button>
-
-      {open && (
-        <div
-          role="menu"
-          className="animate-pop-in absolute right-0 top-10 z-30 w-40 rounded-2xl border-2 border-[#ECEEF3] bg-white py-1.5 shadow-lg"
-        >
+    <>
+      <div className={className}>
+        {/* Desktop: stacked with the read progress; phones: row, right-aligned. */}
+        <div className="flex flex-row justify-end gap-1.5 sm:flex-col sm:items-end">
           <a
-            role="menuitem"
             href={`/teacher/posts/${messageId}/edit`}
-            className="block px-4 py-2 text-[14px] font-extrabold text-[#1F2937] hover:bg-[#F8F9FB]"
+            aria-label="Edit pesanan"
+            title="Edit"
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-2xl border-2 border-[#ECEEF3] bg-white text-[#5B6475] hover:border-[#6D28D9] hover:bg-[#F1EBFF] hover:text-[#6D28D9]"
           >
-            Edit
+            <Icon name="edit" size={20} />
           </a>
           <button
-            role="menuitem"
+            ref={trashRef}
             onClick={openConfirm}
-            className="block w-full px-4 py-2 text-left text-[14px] font-extrabold text-[#B42318] hover:bg-[#FFF5F3]"
+            aria-label="Padam pesanan"
+            title="Padam"
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-2xl border-2 border-[#ECEEF3] bg-white text-[#5B6475] hover:border-[#B42318] hover:bg-[#FFE4DE] hover:text-[#B42318]"
           >
-            Padam
+            <Icon name="trash" size={20} />
           </button>
         </div>
-      )}
+      </div>
 
-      {/* Confirmation modal */}
+      {/* Confirmation modal — the only thing on top (z-[100], dark overlay). */}
       {confirming && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !busy) setConfirming(false);
           }}
+          role="presentation"
         >
           <div
             role="dialog"
@@ -184,11 +171,11 @@ export function MessageActions({ messageId, impact, className = "" }: Props) {
       {toast && (
         <div
           role="status"
-          className="animate-pop-in fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-[#1F2937] px-6 py-3 font-bold text-white shadow-lg"
+          className="animate-pop-in fixed bottom-6 left-1/2 z-[100] -translate-x-1/2 rounded-full bg-[#1F2937] px-6 py-3 font-bold text-white shadow-lg"
         >
           {toast}
         </div>
       )}
-    </div>
+    </>
   );
 }
