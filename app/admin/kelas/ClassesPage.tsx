@@ -121,7 +121,7 @@ export function ClassesPage({
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="flex h-12 items-center rounded-2xl bg-[#2563EB] px-5 text-[15px] font-black text-white shadow-[0_5px_0_#1A47B0] transition active:scale-[0.98]"
+          className="flex h-12 items-center rounded-2xl bg-[#6D28D9] px-5 text-[15px] font-black text-white shadow-[0_5px_0_#4C1D95] transition active:scale-[0.98]"
         >
           + Tambah akaun
         </button>
@@ -224,7 +224,7 @@ export function ClassesPage({
               </span>
               <button
                 onClick={() => copyInviteLink(inv)}
-                className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#1D4ED8] shadow-[0_2px_0_#DCE7FF]"
+                className="h-11 rounded-xl bg-white px-3 text-xs font-black text-[#6D28D9] shadow-[0_2px_0_#E9D5FF]"
               >
                 Salin pautan jemputan
               </button>
@@ -300,7 +300,7 @@ function AddAccountModal({
                 aria-pressed={role === r}
                 className={`h-11 flex-1 rounded-2xl border-2 text-[15px] font-black transition active:scale-[0.98] ${
                   role === r
-                    ? "border-[#2563EB] bg-[#EAF2FF] text-[#1D4ED8]"
+                    ? "border-[#6D28D9] bg-[#F1EBFF] text-[#6D28D9]"
                     : "border-[#ECEEF3] bg-white text-[#374151]"
                 }`}
               >
@@ -356,7 +356,7 @@ function AddAccountModal({
               }
             }}
             disabled={!valid}
-            className="h-[50px] flex-1 rounded-2xl bg-[#2563EB] text-[15px] font-black text-white shadow-[0_5px_0_#1A47B0] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="h-[50px] flex-1 rounded-2xl bg-[#6D28D9] text-[15px] font-black text-white shadow-[0_5px_0_#4C1D95] transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
           >
             {busy ? "Menyimpan…" : "Simpan"}
           </button>

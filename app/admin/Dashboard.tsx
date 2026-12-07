@@ -10,7 +10,7 @@ import { useLanguage } from "@/lib/i18n/LanguageProvider";
 const READ_THRESHOLD = 75;
 
 const KIND_LABELS: Record<MessageCategory, { label: string; cls: string }> = {
-  Announcement: { label: "Pengumuman", cls: "bg-[#E6EFFF] text-[#1D4ED8]" },
+  Announcement: { label: "Pengumuman", cls: "bg-[#E6EFFF] text-[#6D28D9]" },
   Homework: { label: "Kerja rumah", cls: "bg-[#FFF7DB] text-[#8A4B08]" },
   Event: { label: "Acara", cls: "bg-[#E2F7EA] text-[#047857]" },
   Payment: { label: "Bayaran", cls: "bg-[#FFE6EE] text-[#7A0F38]" },
@@ -22,7 +22,7 @@ type Level = "all" | "t1" | "t2";
 
 
 const KPI_STYLES = [
-  "bg-[#2563EB] text-white [&>span]:text-[#DCE7FF]",
+  "bg-[#6D28D9] text-white [&>span]:text-[#E9D5FF]",
   "bg-[#FFF7DB] text-[#3B2A00] [&>span]:text-[#6B4E00]",
   "bg-[#FFE6EE] text-[#7A0F38] [&>span]:text-[#9B1C4B]",
   "bg-[#E2F7EA] text-[#065F46] [&>span]:text-[#2F6B55]",
@@ -207,7 +207,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
                     <span className="block h-[22px] flex-1 overflow-hidden rounded-lg bg-[#F3F5F9]">
                       {c.readingRate !== null ? (
                         <span
-                          className="block h-full rounded-lg bg-[#2563EB] transition-[width] duration-500 data-[low=true]:bg-[#F59E0B]"
+                          className="block h-full rounded-lg bg-[#6D28D9] transition-[width] duration-500 data-[low=true]:bg-[#F59E0B]"
                           data-low={lowRead}
                           style={{ width: `${c.readingRate}%` }}
                         />
@@ -229,7 +229,7 @@ export function Dashboard({ stats }: { stats: AdminStats }) {
           )}
           <div className="flex flex-wrap gap-4 text-xs font-extrabold text-[#5B6475]">
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#2563EB]" />75% dan ke atas
+              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#6D28D9]" />75% dan ke atas
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-[3px] bg-[#F59E0B]" />Bawah 75%: perlu perhatian

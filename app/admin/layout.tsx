@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 function Logo() {
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#2563EB]">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#6D28D9]">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
         <path d="M9 11h6M9 14h4" />
@@ -53,7 +53,7 @@ function PortalLinks({ className }: { className?: string }) {
   return (
     <>
       <LogoutButton
-        className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#EAF2FF] text-[#1D4ED8] ${className ?? ""}`}
+        className={`flex h-[42px] items-center rounded-xl px-3.5 text-sm font-extrabold no-underline bg-[#F1EBFF] text-[#6D28D9] ${className ?? ""}`}
       />
     </>
   );

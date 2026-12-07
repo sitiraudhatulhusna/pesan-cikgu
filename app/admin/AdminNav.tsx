@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
-  { href: "/admin", label: "Papan pemuka", dot: "bg-[#2563EB]" },
+  { href: "/admin", label: "Papan pemuka", dot: "bg-[#6D28D9]" },
   { href: "/admin/kelas", label: "Kelas & akaun", dot: "bg-[#8B5CF6]" },
   { href: "/admin/notis", label: "Notis sekolah", dot: "bg-[#F59E0B]" },
 ];
@@ -28,7 +28,7 @@ export function AdminNav({ layout }: { layout: "side" | "top" }) {
             aria-current={active ? "page" : undefined}
             className={`${base} ${
               active
-                ? "bg-[#EAF2FF] text-[#1D4ED8]"
+                ? "bg-[#F1EBFF] text-[#6D28D9]"
                 : "text-[#374151] hover:bg-[#F3F5F9]"
             }`}
           >
