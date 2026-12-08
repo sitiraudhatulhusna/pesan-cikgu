@@ -5,6 +5,7 @@ import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAuth, portalPath } from "@/services/AuthProvider";
 import {
   signUp,
+  teacherSignUp,
   isTeacherEmailAllowed,
   resendSignupCode,
   signInWithPassword,
@@ -244,6 +245,22 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
         }
       }
 
+      // Teachers: no email code — the admin approval is the check. The account
+      // is created confirmed and 'pending'; finishAuth() shows the notice.
+      if (activeRole === "teacher") {
+        const result = await teacherSignUp(email, password, name.trim());
+        if (result === "not_allowed") {
+          setErrors({ email: t.errorTeacherEmail });
+          return;
+        }
+        if (result === "created") {
+          await signInWithPassword(email, password);
+          await finishAuth();
+          return;
+        }
+        // "fallback": server not set up for it — use the email-code flow.
+      }
+
       const signedIn = await signUp(email, password, {
         role: activeRole === "teacher" ? "teacher" : "parent",
         full_name: name.trim(),
@@ -311,6 +328,11 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
           <h2 id="auth-modal-title" className="text-xl font-extrabold">
             {roleHeader}
           </h2>
+          {step === "details" && mode === "signup" && activeRole !== "teacher" && (
+            <p className="text-sm font-bold opacity-80">
+              {t.authStepOf(1, 2)}
+            </p>
+          )}
           {step === "signupOtp" && (
             <p className="text-sm font-bold opacity-80">
               {t.authStepOf(2, 2)}

@@ -40,7 +40,7 @@ semua data dilindungi oleh RLS dalam Supabase.
 
 ## Akaun & peranan
 
-- **Daftar** guna e-mel + kata laluan, terus masuk tanpa kod OTP ("Confirm email" ditutup dalam Supabase Auth). Akaun cikgu menunggu kelulusan admin sekolah sebelum boleh log masuk.
+- **Daftar** guna e-mel + kata laluan. Ibu bapa sahkan e-mel dengan kod 6 digit. Cikgu tiada kod (dicipta melalui `/api/teacher-signup`, perlu `SUPABASE_SERVICE_ROLE_KEY`) tetapi menunggu kelulusan admin sekolah sebelum boleh log masuk.
 - **Cikgu** mesti guna e-mel `@moe-dl.edu.my` (atau e-mel dalam `teacher_email_allowlist`),
   dan **admin sekolah perlu meluluskan** akaun di `/admin/cikgu` sebelum cikgu boleh log masuk.
   Selagi belum lulus, modal log masuk tunjuk "Akaun dalam proses pengesahan".
