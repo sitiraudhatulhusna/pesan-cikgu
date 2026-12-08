@@ -109,6 +109,36 @@ export async function signUp(
   return Boolean(data.session);
 }
 
+/**
+ * Teacher sign-up without an email code (see app/api/teacher-signup). The
+ * account is created already confirmed but stays 'pending' until the school
+ * admin approves it. Returns "fallback" when the server is not configured
+ * for this, so the caller uses the normal email-code signUp() instead.
+ */
+export async function teacherSignUp(
+  email: string,
+  password: string,
+  fullName: string,
+): Promise<"created" | "fallback" | "not_allowed"> {
+  let res: Response;
+  try {
+    res = await fetch("/api/teacher-signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, full_name: fullName }),
+    });
+  } catch {
+    return "fallback";
+  }
+  if (res.ok) return "created";
+  if (res.status === 501 || res.status === 404) return "fallback";
+  const code = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+  if (code === "teacher_email_not_allowed") return "not_allowed";
+  if (code === "already_registered") throw new Error("User already registered");
+  if (code === "weak_password") throw new Error("Password should be at least 8 characters");
+  throw new Error(code ?? "server_error");
+}
+
 /** Re-sends the signup confirmation code. */
 export async function resendSignupCode(email: string): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
