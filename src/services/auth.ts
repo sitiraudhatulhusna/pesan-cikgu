@@ -80,17 +80,19 @@ export function authErrorMessage(err: unknown): string {
 }
 
 /**
- * Sign-up with password. Supabase then emails a 6-digit code (the
- * "Confirm signup" template's {{ .Token }}) to verify the email.
+ * Sign-up with password. Returns true when Supabase signed the user in
+ * straight away ("Confirm email" turned off in Supabase Auth — no OTP step).
+ * Returns false when email confirmation is on: Supabase then emails a 6-digit
+ * code (the "Confirm signup" template's {{ .Token }}) to verify the email.
  */
 export async function signUp(
   email: string,
   password: string,
   meta: SignupMeta,
-): Promise<void> {
+): Promise<boolean> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -104,6 +106,7 @@ export async function signUp(
     },
   });
   if (error) throw error;
+  return Boolean(data.session);
 }
 
 /** Re-sends the signup confirmation code. */

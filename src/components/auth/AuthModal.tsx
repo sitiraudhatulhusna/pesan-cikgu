@@ -244,10 +244,17 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
         }
       }
 
-      await signUp(email, password, {
+      const signedIn = await signUp(email, password, {
         role: activeRole === "teacher" ? "teacher" : "parent",
         full_name: name.trim(),
       });
+      if (signedIn) {
+        // No email code: parents go straight to their portal; teachers are
+        // signed out again and shown "pending approval" by finishAuth().
+        await ensureProfileName(name.trim());
+        await finishAuth();
+        return;
+      }
       setOtp("");
       setStep("signupOtp");
     } catch (err) {
@@ -304,11 +311,6 @@ export function AuthModal({ mode, role, onClose, onSwitchMode }: Props) {
           <h2 id="auth-modal-title" className="text-xl font-extrabold">
             {roleHeader}
           </h2>
-          {step === "details" && mode === "signup" && (
-            <p className="text-sm font-bold opacity-80">
-              {t.authStepOf(1, 2)}
-            </p>
-          )}
           {step === "signupOtp" && (
             <p className="text-sm font-bold opacity-80">
               {t.authStepOf(2, 2)}
